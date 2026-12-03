@@ -79,7 +79,8 @@ def initialize(database: Path) -> None:
             CREATE TABLE IF NOT EXISTS document_metadata (
                 source_file TEXT PRIMARY KEY,
                 status TEXT NOT NULL DEFAULT 'unreviewed',
-                publication_date TEXT, effective_date TEXT, official_source_url TEXT
+                publication_date TEXT, effective_date TEXT, official_source_url TEXT,
+                document_type TEXT NOT NULL DEFAULT 'other', book_author TEXT, book_publisher TEXT
             );
             """
         )
@@ -88,9 +89,10 @@ def initialize(database: Path) -> None:
         if is_postgres(connection):
             return
         columns = {r[1] for r in connection.execute("PRAGMA table_info(document_metadata)")}
-        for name in ("publication_date", "effective_date", "official_source_url"):
+        for name in ("publication_date", "effective_date", "official_source_url", "document_type", "book_author", "book_publisher"):
             if name not in columns:
-                connection.execute(f"ALTER TABLE document_metadata ADD COLUMN {name} TEXT")
+                definition = "TEXT NOT NULL DEFAULT 'other'" if name == "document_type" else "TEXT"
+                connection.execute(f"ALTER TABLE document_metadata ADD COLUMN {name} {definition}")
     migrate_chunk_foreign_key(database)
     with connect(database) as connection:
         if not is_postgres(connection):
@@ -225,18 +227,22 @@ def _keyword_search(database: Path, query: str, limit: int, as_of: str | None = 
             search_query = " ".join(terms[:24])
             rows = connection.execute(
                 """
-                SELECT c.*, v.edition_year, v.valid_from, v.valid_to, v.instrument_id, m.publication_date, m.effective_date,
+                SELECT c.*, d.title AS document_title, v.edition_year, v.valid_from, v.valid_to, v.instrument_id,
+                       m.publication_date, m.effective_date, m.book_author, m.book_publisher, m.official_source_url, m.document_type,
                        ts_rank(c.search_vector, plainto_tsquery('simple', ?)) AS rank
                 FROM legal_chunks c
+                JOIN document_records d USING (source_file)
                 LEFT JOIN document_metadata m USING (source_file)
                 LEFT JOIN document_versions v USING (source_file)
                 WHERE c.search_vector @@ plainto_tsquery('simple', ?)
                   AND m.status = 'verified'
-                  AND (? = 0 OR (v.source_file IS NOT NULL AND m.official_source_url IS NOT NULL
-                       AND m.publication_date IS NOT NULL AND m.effective_date IS NOT NULL))
-                  AND ((v.source_file IS NULL AND ?::text IS NULL) OR
-                       (v.valid_from <= COALESCE(?::text, CURRENT_DATE::text) AND
-                        (v.valid_to IS NULL OR v.valid_to > COALESCE(?::text, CURRENT_DATE::text))))
+                  AND (? = 0 OR COALESCE(m.document_type, 'other') = 'book'
+                       OR (v.source_file IS NOT NULL AND m.official_source_url IS NOT NULL
+                           AND m.publication_date IS NOT NULL AND m.effective_date IS NOT NULL))
+                  AND (COALESCE(m.document_type, 'other') = 'book' OR
+                       ((v.source_file IS NULL AND ?::text IS NULL) OR
+                        (v.valid_from <= COALESCE(?::text, CURRENT_DATE::text) AND
+                         (v.valid_to IS NULL OR v.valid_to > COALESCE(?::text, CURRENT_DATE::text)))))
                 ORDER BY rank DESC
                 LIMIT ?
                 """,
@@ -246,18 +252,22 @@ def _keyword_search(database: Path, query: str, limit: int, as_of: str | None = 
             fts_query = " OR ".join(f'"{term}"' for term in terms[:24])
             rows = connection.execute(
                 """
-                SELECT c.*, v.edition_year, v.valid_from, v.valid_to, v.instrument_id, m.publication_date, m.effective_date, bm25(legal_chunks_fts, 0, 3, 2, 1, 1) AS rank
+                SELECT c.*, d.title AS document_title, v.edition_year, v.valid_from, v.valid_to, v.instrument_id,
+                       m.publication_date, m.effective_date, m.book_author, m.book_publisher, m.official_source_url, m.document_type, bm25(legal_chunks_fts, 0, 3, 2, 1, 1) AS rank
                 FROM legal_chunks_fts
                 JOIN legal_chunks c USING (source_id)
+                JOIN document_records d USING (source_file)
                 LEFT JOIN document_metadata m USING (source_file)
                 LEFT JOIN document_versions v USING (source_file)
                 WHERE legal_chunks_fts MATCH ?
                   AND m.status = 'verified'
-                  AND (? = 0 OR (v.source_file IS NOT NULL AND m.official_source_url IS NOT NULL
-                       AND m.publication_date IS NOT NULL AND m.effective_date IS NOT NULL))
-                  AND ((v.source_file IS NULL AND ? IS NULL) OR
-                       (v.valid_from <= COALESCE(?, date('now')) AND
-                        (v.valid_to IS NULL OR v.valid_to > COALESCE(?, date('now')))))
+                  AND (? = 0 OR COALESCE(m.document_type, 'other') = 'book'
+                       OR (v.source_file IS NOT NULL AND m.official_source_url IS NOT NULL
+                           AND m.publication_date IS NOT NULL AND m.effective_date IS NOT NULL))
+                  AND (COALESCE(m.document_type, 'other') = 'book' OR
+                       ((v.source_file IS NULL AND ? IS NULL) OR
+                        (v.valid_from <= COALESCE(?, date('now')) AND
+                         (v.valid_to IS NULL OR v.valid_to > COALESCE(?, date('now'))))))
                 ORDER BY rank
                 LIMIT ?
                 """,
@@ -282,6 +292,11 @@ def _keyword_search(database: Path, query: str, limit: int, as_of: str | None = 
             instrument_id=row["instrument_id"],
             publication_date=row["publication_date"],
             effective_date=row["effective_date"],
+            document_title=row["document_title"],
+            book_author=row["book_author"],
+            book_publisher=row["book_publisher"],
+            official_source_url=row["official_source_url"],
+            document_type=row["document_type"],
             score=round(1.0 / (1.0 + index * 0.15), 4),
         )
         for index, row in enumerate(rows)
@@ -305,17 +320,21 @@ def _semantic_search(database: Path, query: str, limit: int, as_of: str | None =
     with connect(database) as connection:
         rows = connection.execute(
             """
-            SELECT c.*, v.edition_year, v.valid_from, v.valid_to, v.instrument_id, m.publication_date, m.effective_date, e.vector, e.dimensions
+            SELECT c.*, d.title AS document_title, v.edition_year, v.valid_from, v.valid_to, v.instrument_id,
+                   m.publication_date, m.effective_date, m.book_author, m.book_publisher, m.official_source_url, m.document_type, e.vector, e.dimensions
             FROM legal_embeddings e
             JOIN legal_chunks c USING (source_id)
+            JOIN document_records d USING (source_file)
             LEFT JOIN document_metadata m USING (source_file)
             LEFT JOIN document_versions v USING (source_file)
             WHERE e.model = ? AND m.status = 'verified'
-              AND (? = 0 OR (v.source_file IS NOT NULL AND m.official_source_url IS NOT NULL
-                   AND m.publication_date IS NOT NULL AND m.effective_date IS NOT NULL))
-              AND ((v.source_file IS NULL AND ? IS NULL) OR
-                   (v.valid_from <= COALESCE(?, date('now')) AND
-                    (v.valid_to IS NULL OR v.valid_to > COALESCE(?, date('now')))))
+              AND (? = 0 OR COALESCE(m.document_type, 'other') = 'book'
+                   OR (v.source_file IS NOT NULL AND m.official_source_url IS NOT NULL
+                       AND m.publication_date IS NOT NULL AND m.effective_date IS NOT NULL))
+              AND (COALESCE(m.document_type, 'other') = 'book' OR
+                   ((v.source_file IS NULL AND ? IS NULL) OR
+                    (v.valid_from <= COALESCE(?, date('now')) AND
+                     (v.valid_to IS NULL OR v.valid_to > COALESCE(?, date('now'))))))
             """,
             (settings.legal_ai_embedding_model, int(settings.environment == "production"), as_of, as_of, as_of),
         ).fetchall()
@@ -350,6 +369,11 @@ def _semantic_search(database: Path, query: str, limit: int, as_of: str | None =
             instrument_id=rows[index]["instrument_id"],
             publication_date=rows[index]["publication_date"],
             effective_date=rows[index]["effective_date"],
+            document_title=rows[index]["document_title"],
+            book_author=rows[index]["book_author"],
+            book_publisher=rows[index]["book_publisher"],
+            official_source_url=rows[index]["official_source_url"],
+            document_type=rows[index]["document_type"],
             score=round(float(scores[index]), 4),
         )
         for index in order

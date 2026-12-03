@@ -25,6 +25,11 @@ class LegalSource(BaseModel):
     valid_to: str | None = None
     publication_date: str | None = None
     effective_date: str | None = None
+    document_title: str | None = None
+    book_author: str | None = None
+    book_publisher: str | None = None
+    official_source_url: str | None = None
+    document_type: str | None = None
     score: float
 
 
@@ -47,6 +52,11 @@ class LegalReference(BaseModel):
     law: str
     section: str
     explanation: str
+    document_title: str | None = None
+    book_author: str | None = None
+    book_publisher: str | None = None
+    publication_date: str | None = None
+    official_source_url: str | None = None
 
 
 class ChatResponse(BaseModel):
@@ -122,6 +132,9 @@ class DocumentSummary(BaseModel):
     publication_date: str | None = None
     effective_date: str | None = None
     notes: str | None = None
+    document_title: str | None = None
+    book_author: str | None = None
+    book_publisher: str | None = None
     document_type: str = "other"
     extraction_method: str = "text"
     extraction_confidence: float | None = None
@@ -146,6 +159,8 @@ class DocumentMetadataUpdate(BaseModel):
     official_source_url: str | None = Field(default=None, max_length=2000)
     publication_date: str | None = Field(default=None, max_length=50)
     effective_date: str | None = Field(default=None, max_length=50)
+    book_author: str | None = Field(default=None, max_length=300)
+    book_publisher: str | None = Field(default=None, max_length=300)
     status: str = Field(pattern="^(unreviewed|in_review|verified|superseded)$")
     notes: str | None = Field(default=None, max_length=4000)
     document_type: str = Field(default="other", pattern="^(act|amendment|regulation|gazette|judgment|book|other)$")

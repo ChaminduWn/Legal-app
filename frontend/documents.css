@@ -677,6 +677,12 @@ progress::-webkit-progress-value {
   margin-left:10px;
   font-size:.7rem;
 }
+.optional-label {
+  color:var(--ink-soft);
+  font-size:.7rem;
+  font-weight:400;
+  margin-left:4px;
+}
 .review-dialog fieldset {
   border:0;
   padding:0;

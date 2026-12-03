@@ -7,7 +7,7 @@ const passageStatus = { unreviewed: "Not reviewed", in_review: "In review", veri
 const pending = d => !["verified", "superseded"].includes(d.status);
 const textComplete = d => d.section_count > 0 && d.verified_sections === d.section_count;
 const extractionIssue = d => !d.section_count || (d.extraction_confidence != null && d.extraction_confidence < .8) || (d.extraction_warnings || []).some(w => /blank|unreadable|failed|missing|below|need(?:s)? OCR|no readable/i.test(w));
-const sourceMissing = d => !d.official_source_url || !d.publication_date || !d.effective_date || !d.instrument_id;
+const sourceMissing = d => d.document_type === "book" ? false : !d.official_source_url || !d.publication_date || !d.effective_date || !d.instrument_id;
 const locator = value => /^page[ -]?\d/i.test(value) ? value.replace(/^page[ -]?/i, "Page ") : `Section ${value}`;
 const routePart = encodeURIComponent;
 const node = (tag, text, className) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (className) e.className = className; return e; };
@@ -132,8 +132,8 @@ function sourceBlockers(d) {
   const policy = state.library.publication_policy || {};
   if (!policy.require_source_details && !policy.require_edition) return [];
   const missing = [];
-  if (policy.require_source_details) { if (!d.official_source_url) missing.push("Add the official source link."); if (!d.publication_date) missing.push("Record the publication date."); if (!d.effective_date) missing.push("Record the effective date."); }
-  if (policy.require_edition && !d.instrument_id) missing.push("Record the law edition and its effective period.");
+  if (d.document_type !== "book" && policy.require_source_details) { if (!d.official_source_url) missing.push("Add the official source link."); if (!d.publication_date) missing.push("Record the publication date."); if (!d.effective_date) missing.push("Record the law effective date."); }
+  if (d.document_type !== "book" && policy.require_edition && !d.instrument_id) missing.push("Record the law edition and its effective period.");
   if (d.document_type === "amendment" && (!d.target_instrument_id || !["amends", "repeals"].includes(d.relation_type))) missing.push("Link the amendment to the affected law.");
   return missing;
 }
@@ -149,7 +149,7 @@ function renderChecklist() {
   if (state.loadError) blockers.push("Reload the passages before publishing.");
   const checked = $("extraction-complete").checked && $("authority-checked").checked;
   $("publication-blockers").replaceChildren(...blockers.map(b => node("li", b))); $("publication-readiness").textContent = published ? "Published" : blockers.length ? `${blockers.length} item(s) to complete` : checked ? "Ready to publish" : "Confirm both checks";
-  $("publication-message").textContent = published ? "This source is available in public legal search." : state.library.publication_policy?.mode === "production" ? "Source details and a dated edition are required for publication. You can save an incomplete draft." : "Development mode: source dates and edition details are recommended here and required for production. Never guess a date.";
+  $("publication-message").textContent = published ? "This source is available in public legal search." : d.document_type === "book" ? "For books, the title comes from the document record. Author, publisher, publication date, and source link are optional." : state.library.publication_policy?.mode === "production" ? "Legal sources need an official link, publication date, effective date, and a verified edition before publication. You can save an incomplete draft." : "Development mode: source dates and edition details are recommended for legal sources. Never guess a date.";
   if (state.publicationError) $("publication-message").textContent = `Not published: ${state.publicationError}`;
   $("publication-message").classList.toggle("error", !!state.publicationError);
   $("publication-confirmations").hidden = published; $("approve-button").hidden = published; $("approve-button").disabled = state.busy || state.loading || blockers.length > 0 || !checked;
@@ -190,21 +190,43 @@ function updatePreviousEditions(selected = "") {
   const id = $("instrument-choice").value; $("supersedes-source").replaceChildren(new Option("None", ""));
   state.documents.filter(d => d.source_file !== state.activeDocument.source_file && d.instrument_id === id && ["original", "consolidated"].includes(d.version_kind)).forEach(d => $("supersedes-source").add(new Option(`${d.edition_year} · ${d.law}`, d.source_file))); $("supersedes-source").value = selected;
 }
+function updateMetadataFields() {
+  const type = $("document-type").value, book = type === "book", amendment = type === "amendment";
+  $("book-metadata-fields").hidden = !book;
+  $("book-title-value").textContent = state.activeDocument?.document_title || state.activeDocument?.law || "Title not available";
+  $("effective-date-field").hidden = book;
+  $("edition-details").hidden = book;
+  $("publication-date-label").textContent = book ? "Book publication date" : "Date published";
+  $("publication-date-help").textContent = book ? "Publication date for this book or edition, if known." : "When this document was officially published. Leave blank if you cannot verify it.";
+  $("source-link-optional").textContent = book ? "Optional" : state.library.publication_policy?.mode === "production" ? "Required for production" : "Optional in development";
+  $("source-link-help").textContent = book ? "Optional: add a publisher page, library catalogue, or other reliable source." : "Use an authoritative publication source. Required for legal sources in production.";
+  $("metadata-policy").textContent = book ? "The document title is used as the book title. Author, publisher, publication date, and source link are optional; no law effective date or law edition is needed." : state.library.publication_policy?.mode === "production" ? "To publish a legal source: verify its official link, publication date, effective date, and dated law edition. You can save an incomplete draft." : "Save only details you have verified. Legal source dates and edition details are recommended here; production publication requires them.";
+  $("edition-policy").textContent = book ? "Not needed for books" : state.library.publication_policy?.require_edition ? "Required to publish" : "When verified";
+  if (amendment && !$("has-edition").checked) $("has-edition").checked = true;
+  $("has-edition").disabled = amendment || !!state.activeDocument?.instrument_id;
+  $("version-kind").value = amendment ? "amendment" : $("version-kind").value === "amendment" ? "original" : $("version-kind").value;
+  $("version-kind").disabled = amendment;
+  $("affected-law-details").hidden = !amendment;
+  $("affected-law-details").open = amendment;
+  if (amendment && $("relation-type").value === "references") $("relation-type").value = "amends";
+  updateEditionFields();
+}
 function openMetadata() {
   if (state.busy || !state.activeDocument) return;
   const d = state.activeDocument; state.draftLawId = "";
-  const values = { "official-source-url": d.official_source_url, "publication-date": d.publication_date, "effective-date": d.effective_date, "document-type": d.document_type, "document-status": d.status === "verified" ? "in_review" : d.status, "instrument-title": d.instrument_title || d.law, "instrument-id": d.instrument_id, "edition-year": d.edition_year, "version-kind": d.version_kind || "original", "valid-from": d.valid_from, "valid-to": d.valid_to, "relation-type": d.relation_type || "references", "relationship-evidence": d.relationship_evidence, "document-notes": d.notes };
+  const values = { "official-source-url": d.official_source_url, "publication-date": d.publication_date, "effective-date": d.effective_date, "book-author": d.book_author, "book-publisher": d.book_publisher, "document-type": d.document_type, "document-status": d.status === "verified" ? "in_review" : d.status, "instrument-title": d.instrument_title || d.law, "instrument-id": d.instrument_id, "edition-year": d.edition_year, "version-kind": d.version_kind || "original", "valid-from": d.valid_from, "valid-to": d.valid_to, "relation-type": d.relation_type || "references", "relationship-evidence": d.relationship_evidence, "document-notes": d.notes };
   Object.entries(values).forEach(([id, value]) => { $(id).value = value ?? ""; });
   $("instrument-choice").replaceChildren(new Option("Choose a law…", ""), ...instruments().map(([id, title]) => new Option(title, id)), new Option("Add a law…", "__new__")); $("instrument-choice").value = d.instrument_id || "";
   $("target-instrument-id").replaceChildren(new Option("None", ""), ...instruments().map(([id, title]) => new Option(title, id))); $("target-instrument-id").value = d.target_instrument_id || "";
   $("has-edition").checked = !!d.instrument_id; $("has-edition").disabled = !!d.instrument_id; $("edition-details").open = !!d.instrument_id;
-  updateEditionFields(); updatePreviousEditions(d.supersedes_source || "");
+  updateMetadataFields(); updatePreviousEditions(d.supersedes_source || "");
   $("document-topics").replaceChildren(...(state.topics || []).map(t => new Option(t.name, t.topic_id, false, (d.topic_ids || []).includes(t.topic_id)))); $("document-topics").disabled = state.topics === null;
-  $("metadata-policy").textContent = state.library.publication_policy?.mode === "production" ? "To publish: add the official link, publication and effective dates, and a dated law edition. You may save partial source details as a draft." : "Save what you have verified. Source dates and edition details are optional in development and required for production publication.";
+  $("metadata-policy").textContent = d.document_type === "book" ? "The document title is used as the book title. Author, publisher, publication date, and source link are optional; no law effective date or law edition is needed." : state.library.publication_policy?.mode === "production" ? "To publish a legal source: verify its official link, publication date, effective date, and dated law edition. You can save an incomplete draft." : "Save only details you have verified. Legal source dates and edition details are recommended here; production publication requires them.";
   $("edition-policy").textContent = state.library.publication_policy?.require_edition ? "Required to publish" : "When verified";
   $("metadata-error").hidden = true; $("metadata-dialog").showModal(); $("metadata-dialog").scrollTop = 0; state.metadataSnapshot = formSnapshot($("metadata-form"));
 }
 $("has-edition").addEventListener("change", updateEditionFields);
+$("document-type").addEventListener("change", updateMetadataFields);
 $("instrument-choice").addEventListener("change", () => { state.draftLawId = ""; updateEditionFields(); updatePreviousEditions(); });
 function newLawId(title) {
   const match = instruments().find(([, name]) => name.toLowerCase() === title.toLowerCase()); if (match) return match[0];
@@ -214,7 +236,8 @@ function newLawId(title) {
 $("metadata-form").addEventListener("submit", async event => {
   event.preventDefault(); if (state.busy || !event.currentTarget.reportValidity()) return;
   const d = state.activeDocument, value = id => $(id).value.trim() || null;
-  const update = { official_source_url: value("official-source-url"), publication_date: value("publication-date"), effective_date: value("effective-date"), document_type: value("document-type"), status: value("document-status"), notes: value("document-notes"), version: null };
+  const documentType = value("document-type");
+  const update = { official_source_url: value("official-source-url"), publication_date: value("publication-date"), effective_date: documentType === "book" ? null : value("effective-date"), book_author: documentType === "book" ? value("book-author") : null, book_publisher: documentType === "book" ? value("book-publisher") : null, document_type: documentType, status: value("document-status"), notes: value("document-notes"), version: null };
   if (state.topics !== null) update.topic_ids = Array.from($("document-topics").selectedOptions, o => o.value);
   if ($("has-edition").checked) {
     const choice = $("instrument-choice").value, title = choice === "__new__" ? value("instrument-title") : instruments().find(([id]) => id === choice)?.[1];

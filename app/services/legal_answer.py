@@ -106,6 +106,8 @@ def answer_question(
         original = source_map[ref.source_id]
         ref.law, ref.section = original.law, original.section
         ref.edition_year, ref.valid_from, ref.valid_to = original.edition_year, original.valid_from, original.valid_to
+        ref.document_title, ref.book_author, ref.book_publisher = original.document_title, original.book_author, original.book_publisher
+        ref.publication_date, ref.official_source_url = original.publication_date, original.official_source_url
     result.grounded = True
     result.confidence_state = assessment.confidence_state
     result.confidence_reason = assessment.confidence_reason
@@ -125,6 +127,8 @@ def source_only_response(sources, assessment, language: str) -> ChatResponse:
                 source_id=source.source_id,
                 law=source.law,
                     edition_year=source.edition_year, valid_from=source.valid_from, valid_to=source.valid_to,
+                document_title=source.document_title, book_author=source.book_author, book_publisher=source.book_publisher,
+                publication_date=source.publication_date, official_source_url=source.official_source_url,
                 section=source.section,
                 explanation=pick(
                     language,

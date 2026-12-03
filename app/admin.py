@@ -24,7 +24,10 @@ def initialize_admin(database: Path) -> None:
     with connect(database) as connection:
         initialize_auth_table(connection)
         initialize_site_content(connection)
-        if not is_postgres(connection):
+        if is_postgres(connection):
+            connection.execute("ALTER TABLE document_metadata ADD COLUMN IF NOT EXISTS book_author TEXT")
+            connection.execute("ALTER TABLE document_metadata ADD COLUMN IF NOT EXISTS book_publisher TEXT")
+        else:
             connection.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS document_metadata (
@@ -32,6 +35,8 @@ def initialize_admin(database: Path) -> None:
                     official_source_url TEXT,
                     publication_date TEXT,
                     effective_date TEXT,
+                    book_author TEXT,
+                    book_publisher TEXT,
                     status TEXT NOT NULL DEFAULT 'unreviewed',
                     notes TEXT,
                     updated_at TEXT NOT NULL,
@@ -72,6 +77,8 @@ def initialize_admin(database: Path) -> None:
                 "extraction_method": "TEXT NOT NULL DEFAULT 'text'",
                 "extraction_confidence": "REAL",
                 "extraction_warnings": "TEXT NOT NULL DEFAULT '[]'",
+                "book_author": "TEXT",
+                "book_publisher": "TEXT",
             }
             for name, definition in migrations.items():
                 if name not in columns:
@@ -85,6 +92,7 @@ def list_documents(database: Path) -> list[DocumentSummary]:
             """
             SELECT
                 d.source_file,
+                d.title AS document_title,
                 COALESCE(MIN(c.law),d.title) AS law,
                 COUNT(c.source_id) AS section_count,
                 SUM(CASE WHEN r.status = 'verified' THEN 1 ELSE 0 END)
@@ -93,6 +101,7 @@ def list_documents(database: Path) -> list[DocumentSummary]:
                 m.official_source_url,
                 m.publication_date,
                 m.effective_date,
+                m.book_author, m.book_publisher,
                 m.notes, v.instrument_id, i.title AS instrument_title, v.edition_year, v.version_kind,
                 v.valid_from, v.valid_to, v.supersedes_source,
                 vr.target_instrument_id, vr.relation_type, vr.evidence AS relationship_evidence
@@ -109,11 +118,12 @@ def list_documents(database: Path) -> list[DocumentSummary]:
             LEFT JOIN version_relationships vr USING (source_file)
             GROUP BY 
                 d.source_file, d.title, m.status, m.official_source_url, 
-                m.publication_date, m.effective_date, m.notes, v.instrument_id, 
+                m.publication_date, m.effective_date, m.book_author, m.book_publisher,
+                m.notes, v.instrument_id, 
                 i.title, v.edition_year, v.version_kind, v.valid_from, v.valid_to, 
                 v.supersedes_source, vr.target_instrument_id, vr.relation_type, 
                 vr.evidence, m.document_type, m.extraction_method, 
-                m.extraction_confidence, m.extraction_warnings
+                m.extraction_confidence, m.extraction_warnings, d.title
             ORDER BY law, d.source_file
             """
         ).fetchall()
@@ -183,8 +193,8 @@ def save_document_metadata(
             """
             INSERT INTO document_metadata
             (source_file, official_source_url, publication_date, effective_date,
-             status, notes, updated_at, document_type)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+             status, notes, updated_at, document_type, book_author, book_publisher)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(source_file) DO UPDATE SET
                 official_source_url = excluded.official_source_url,
                 publication_date = excluded.publication_date,
@@ -192,7 +202,9 @@ def save_document_metadata(
                 status = excluded.status,
                 notes = excluded.notes,
                 updated_at = excluded.updated_at
-                ,document_type = excluded.document_type
+                ,document_type = excluded.document_type,
+                book_author = excluded.book_author,
+                book_publisher = excluded.book_publisher
             """,
             (
                 source_file,
@@ -203,6 +215,8 @@ def save_document_metadata(
                 update.notes,
                 now,
                 update.document_type,
+                update.book_author,
+                update.book_publisher,
             ),
         )
         if update.version is not None:
@@ -294,7 +308,7 @@ def approve_document(database: Path, source_file: str, *, extraction_complete: b
         if not metadata or metadata["status"] == "superseded":
             raise ValueError("Save document details with In review status before publishing.")
         from app.config import get_settings
-        if get_settings().environment == "production":
+        if get_settings().environment == "production" and metadata["document_type"] != "book":
             for field in ("official_source_url", "publication_date", "effective_date"):
                 if not metadata[field]:
                     raise ValueError(f"Production publication requires {field.replace('_', ' ')}.")

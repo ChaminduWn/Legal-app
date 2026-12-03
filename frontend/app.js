@@ -392,10 +392,15 @@ function renderAnswer(answer, sources) {
       createElement(
         "small",
         "",
-        `${source.source_file} · ${source.edition_year || "Year unverified"} · ${formatPages(source.page_start, source.page_end)}${source.valid_from ? ` · Effective ${source.valid_from}${source.valid_to ? ` until ${source.valid_to}` : ""}` : " · Effective period unverified"}`,
+        `${source.document_title || source.source_file}${source.book_author ? ` · ${source.book_author}` : ""}${source.book_publisher ? ` · ${source.book_publisher}` : ""}${source.publication_date ? ` · Published ${source.publication_date}` : ""} · ${formatPages(source.page_start, source.page_end)}${source.document_type === "book" ? "" : source.edition_year ? ` · Edition ${source.edition_year}` : " · Year unverified"}${source.document_type === "book" || !source.valid_from ? "" : ` · Effective ${source.valid_from}${source.valid_to ? ` until ${source.valid_to}` : ""}`}`,
       ),
     );
     details.append(summary, createElement("div", "source-text", source.text));
+    if (source.official_source_url) {
+      const link = document.createElement("a");
+      link.href = source.official_source_url; link.target = "_blank"; link.rel = "noopener noreferrer";
+      link.textContent = "Open source"; details.append(link);
+    }
     sourceList.append(details);
   });
 }
