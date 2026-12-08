@@ -15,3 +15,6 @@ data/archive/
 tmp/
 .pytest-local/
 *.egg-info/
+
+# JavaScript dependencies
+ui/node_modules/
