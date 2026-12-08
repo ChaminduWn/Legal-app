@@ -7,7 +7,7 @@ not a substitute for a lawyer.
 ## Current vertical slice
 
 - Extracts section-like units from the supplied PDFs.
-- Stores section text and page provenance in SQLite.
+- Stores section text and page provenance in the configured database.
 - Provides full-text retrieval through `POST /api/search`.
 - Provides grounded structured answers through `POST /api/chat`.
 - Refuses to invent an answer when no source is found.
@@ -35,10 +35,10 @@ fastapi dev app/main.py
 Open `http://127.0.0.1:8000` to use the web interface or
 `http://127.0.0.1:8000/docs` to try the API directly.
 
-The browser interface is built with React, Vite, and Tailwind CSS. Rebuild it
-after changing frontend files with `npm run ui:build`. The build is served by
-FastAPI; the existing document review interface remains available through its
-React workspace route while its review and PDF workflows are preserved.
+The public site, administrator dashboard, and document review workspace are
+built with React, Vite, and Tailwind CSS. Rebuild them after changing files in
+`ui/` with `npm run ui:build`. FastAPI serves the built interface, including the
+document review, publication, import, and original-PDF workflows.
 
 For frontend development, start FastAPI in one terminal and run
 `npm run ui:dev` in another. Vite serves the React pages at
@@ -128,8 +128,8 @@ POST /api/search
 
 ## Important limitations
 
-The current search combines auditable SQLite full-text retrieval with cached
-local semantic embeddings. Extracted sections must still be reviewed against
+The current search combines auditable full-text retrieval with cached local
+semantic embeddings. Extracted sections must still be reviewed against
 the page images before this is used by the public. Document effective dates and
 official source URLs also need legal verification.
 
@@ -161,6 +161,10 @@ version resolution and automatic semantic-index rebuilding are not implemented.
 
 The relational catalog links documents, sections, law editions, reviewed amendment targets, original assets and legal topics. Source citations display edition years and effective periods. The question form supports historical lookup by date. A new amendment remains separate from the complete law; it never silently replaces the entire text.
 
-The database and private original-file storage paths are configured by `LEGAL_AI_DATABASE` and `LEGAL_AI_STORAGE_ROOT`. The ingestion command now preserves existing documents; its JSON chunk export is optional. Audit, backup, archive and relocation commands are documented in [the production data guide](docs/production-data.md).
+Set `DATABASE_URL` to connect the application to PostgreSQL. Production requires this setting and fails instead of silently switching to SQLite. Without it, local development can use SQLite. `LEGAL_AI_STORAGE_ROOT` configures private original-file storage. The ingestion command preserves existing documents; its JSON chunk export is optional. Audit, backup, archive and relocation commands are documented in [the production data guide](docs/production-data.md).
 
-Set `ENVIRONMENT=production` only after configuring strong admin credentials and absolute private data paths outside the code checkout. This mode excludes legacy undated editions and requires reviewed edition metadata for publication. SQLite remains the runtime database; the legacy Supabase export is disabled for the new catalog pending a complete migration and runtime adapter.
+Set `ENVIRONMENT=production` only after configuring `DATABASE_URL`, strong admin credentials, and an absolute private storage path outside the code checkout. Production uses PostgreSQL as its single application database. This mode excludes legacy undated editions and requires reviewed edition metadata for publication.
+
+## Frontend structure
+
+The FastAPI HTTP routes are separated into `app/routers/`, with application behavior in `app/services/`. The Vite React source is under `ui/src`: `api/` centralizes requests, `hooks/` holds reusable search/auth logic, `components/` holds shared layout/search/admin UI, and `pages/` contains route pages. See [the complete project structure](docs/architecture.md). `frontend-dist` is ignored by Git, so build it before starting the app and during deployment: run `npm ci --prefix ui` followed by `npm run ui:build` from the project root.

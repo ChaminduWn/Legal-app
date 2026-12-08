@@ -35,7 +35,7 @@ def main():
         if not archive.exists():
             shutil.move(str(export),str(archive))
             report['archived_export']=str(archive.relative_to(workspace))
-    destination=workspace/'reports/generated-cleanup.json'
+    destination=workspace/'docs/reports/generated-cleanup.json'
     destination.write_text(json.dumps(report,indent=2),encoding='utf-8')
     print(json.dumps(report))
 

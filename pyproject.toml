@@ -10,6 +10,8 @@ dependencies = [
   "numpy>=2.0",
   "pydantic-settings>=2.7",
   "pypdf>=5.0",
+  "psycopg[binary]>=3.2",
+  "pgvector>=0.4",
 ]
 
 [project.optional-dependencies]
@@ -20,7 +22,7 @@ dev = [
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
-testpaths = ["tests"]
+testpaths = ["tests/backend"]
 
 [tool.setuptools.packages.find]
 include = ["app*"]

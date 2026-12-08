@@ -5,7 +5,7 @@ from pathlib import Path
 
 from pypdf import PdfReader
 
-from app.rag.schema import LegalChunk
+from app.rag.tables import LegalChunk
 
 
 SECTION_START = re.compile(

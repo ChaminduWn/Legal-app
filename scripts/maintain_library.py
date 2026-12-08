@@ -7,10 +7,10 @@ import sqlite3
 from datetime import datetime, UTC
 from pathlib import Path
 
-from app.admin import initialize_admin, resolve_pdf
+from app.services.admin import initialize_admin, resolve_pdf
 from app.config import get_settings
 from app.rag.store import connect
-from app.storage import register_asset, store_file, resolve_asset
+from app.services.storage import register_asset, store_file, resolve_asset
 
 
 def audit(database: Path) -> dict:
@@ -34,7 +34,7 @@ def main():
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--database", type=Path, default=get_settings().legal_ai_database)
     parser.add_argument("--storage-root", type=Path, default=get_settings().legal_ai_storage_root)
-    parser.add_argument("--report", type=Path, default=Path("reports/library-audit.json"))
+    parser.add_argument("--report", type=Path, default=Path("docs/reports/library-audit.json"))
     args = parser.parse_args()
     report = {"before": audit(args.database), "mode": "apply" if args.apply else "audit"}
     workspace = Path(__file__).resolve().parent.parent

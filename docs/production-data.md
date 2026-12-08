@@ -1,6 +1,6 @@
 # Legal library data and deployment
 
-The application still uses SQLite. The new relational catalog is implemented and migrated locally; it does not switch the runtime to Supabase/PostgreSQL. Database size alone is not a production-readiness measure. At larger traffic volumes or with multiple application replicas, implement and validate a PostgreSQL repository before switching. The old partial Supabase export refuses to run against the upgraded catalog so it cannot silently omit edition history.
+The application uses one configured database per run. Set `DATABASE_URL` for PostgreSQL; production requires this and will not silently fall back to SQLite. SQLite remains available for local development without `DATABASE_URL`. The library maintenance and relocation commands in this guide operate on local SQLite files and should not be used to alter the production PostgreSQL database.
 
 ## Data model
 
@@ -46,6 +46,12 @@ Year and effective period appear beside source citations. Search, chat, and clar
 Use `ENVIRONMENT=production`, a random `ADMIN_SESSION_SECRET` of at least 32 characters, and a unique `ADMIN_PASSWORD` of at least 16 characters. Absolute database and storage paths outside the code checkout are mandatory. Production startup rejects insecure defaults, and the admin cookie requires HTTPS. Configure HTTPS, private-volume permissions, request limits, monitoring, backups, and an appropriate authenticated reviewer workflow in the hosting environment.
 
 Production publishing also requires the source URL, valid publication/effective dates, a reviewed edition record, and an affected-law link for amendments. Existing published sources without edition metadata are excluded from production retrieval. Human verification of legal currency is still required: software does not establish the legal effect of an amendment.
+
+## Download and restore a production backup
+
+From the administrator dashboard, use **Download backup** to save one ZIP containing a PostgreSQL dump and every stored original PDF/page image. Keep this ZIP somewhere separate from the application server (for example, a private computer or encrypted cloud drive). The server needs PostgreSQL's `pg_dump` and `pg_restore` utilities installed, and the configured database and storage volume must both be available.
+
+To recover, sign in as an administrator and select **Restore backup**. The uploaded archive is checked for format, safe storage paths, and file checksums before use. Restore replaces the active PostgreSQL database with the archived state; it applies the database dump in one transaction. Original files are put back into the private storage directory. Download a backup of the current state before restoring if it might need to be recovered later. Keep the app and private storage on persistent hosting volumes; a backup kept only on the same server will not protect against losing that server.
 
 The taxonomy was seeded from the supplied handwritten topic list. The court diagrams and case-code screenshots were treated as reference material, not ingested as verified current law. Source verification is required before adding jurisdiction rules, monetary thresholds, or procedural guidance.
 

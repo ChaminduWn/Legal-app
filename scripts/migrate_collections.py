@@ -15,11 +15,11 @@ import tempfile
 
 from pypdf import PdfReader
 
-from app.admin import initialize_admin, register_import
+from app.services.admin import initialize_admin, register_import
 from app.config import get_settings
-from app.rag.schema import LegalChunk
+from app.rag.tables import LegalChunk
 from app.rag.store import connect, replace_document_chunks
-from app.storage import store_file, register_asset
+from app.services.storage import store_file, register_asset
 from scripts.import_sinhala_collections import clean_text, split_page, text_score, law_name
 from scripts.import_step_001 import IMPORTS, EXCLUDED
 
@@ -351,7 +351,7 @@ def main():
         report=verify_library(args.database,args.storage_root,args.archive_root)
         if title_backup: report['pre_normalization_backup']=title_backup
         report['source_folders_removed'] = all(not (workspace/name).exists() for name in ROOT_NAMES)
-        output=workspace/'reports/collection-final-verification.json'
+        output=workspace/'docs/reports/collection-final-verification.json'
         output.parent.mkdir(parents=True,exist_ok=True)
         output.write_text(json.dumps(report,indent=2),encoding='utf-8')
         print(json.dumps(report),flush=True)
@@ -383,7 +383,7 @@ def main():
                 target=workspace/name
                 if target.exists(): shutil.rmtree(target);removed.append(name)
             report['removed_folders']=removed
-    output=workspace/'reports'/('collection-ocr-large.json' if args.ocr and args.largest_first else 'collection-ocr.json' if args.ocr else 'collection-migration.json')
+    output=workspace/'docs/reports'/('collection-ocr-large.json' if args.ocr and args.largest_first else 'collection-ocr.json' if args.ocr else 'collection-migration.json')
     output.parent.mkdir(parents=True,exist_ok=True)
     output.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
     print(json.dumps({k:v for k,v in report.items() if k!='records'},ensure_ascii=True),flush=True)

@@ -33,11 +33,12 @@ class Settings(BaseSettings):
             if self.admin_session_secret == "change-this-session-secret" or len(self.admin_session_secret) < 32:
                 raise ValueError("Production requires a random session secret of at least 32 characters.")
             if not self.database_url:
-                if not self.legal_ai_storage_root.is_absolute() or not self.legal_ai_database.is_absolute():
-                    raise ValueError("Production requires absolute database and private storage paths on persistent volumes.")
-                project_root = Path(__file__).resolve().parent.parent
-                if self.legal_ai_storage_root.resolve().is_relative_to(project_root) or self.legal_ai_database.resolve().is_relative_to(project_root):
-                    raise ValueError("Production database and originals must be outside the code checkout.")
+                raise ValueError("Production requires DATABASE_URL for PostgreSQL.")
+            if not self.legal_ai_storage_root.is_absolute():
+                raise ValueError("Production requires an absolute private file-storage path on persistent storage.")
+            project_root = Path(__file__).resolve().parent.parent
+            if self.legal_ai_storage_root.resolve().is_relative_to(project_root):
+                raise ValueError("Production originals must be stored outside the code checkout.")
         return self
 
 

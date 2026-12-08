@@ -1,7 +1,7 @@
 import json
 
 from app.config import Settings
-from app.models import ChatResponse, LegalReference, LegalSource
+from app.schemas import ChatResponse, LegalReference, LegalSource
 from app.services.language import detect_language, pick
 from app.services.query_analysis import assess_query
 

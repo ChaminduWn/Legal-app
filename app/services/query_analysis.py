@@ -1,7 +1,7 @@
 import re
 from dataclasses import dataclass
 
-from app.models import FollowUpQuestion, LegalSource
+from app.schemas import FollowUpQuestion, LegalSource
 from app.services.language import LanguageCode, detect_language, pick
 
 

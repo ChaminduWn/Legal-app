@@ -7,10 +7,10 @@ import numpy as np
 
 from app.config import get_settings
 from app.db import connect, is_postgres
-from app.catalog import initialize_catalog, migrate_chunk_foreign_key
-from app.models import LegalSource
+from app.services.catalog import initialize_catalog, migrate_chunk_foreign_key
+from app.schemas import LegalSource
 from app.services.language import retrieval_query
-from app.rag.schema import LegalChunk
+from app.rag.tables import LegalChunk
 
 
 TOKEN = re.compile(r"[A-Za-z0-9\u0D80-\u0DFF]+")

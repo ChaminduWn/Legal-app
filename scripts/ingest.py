@@ -5,9 +5,9 @@ from pathlib import Path
 
 from app.rag.extract import extract_pdf
 from app.rag.store import replace_document_chunks, connect
-from app.admin import initialize_admin, register_import
+from app.services.admin import initialize_admin, register_import
 from app.config import get_settings
-from app.storage import store_file, register_asset
+from app.services.storage import store_file, register_asset
 
 
 DOCUMENTS = {
@@ -23,7 +23,7 @@ DOCUMENTS = {
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--source", type=Path, default=Path("."))
+    parser.add_argument("--source", type=Path, default=Path("data/source-documents"))
     parser.add_argument("--database", type=Path, default=get_settings().legal_ai_database)
     parser.add_argument("--output", type=Path, help="Optional derived JSON export; not needed by the application")
     args = parser.parse_args()

@@ -5,7 +5,7 @@ The browser test starts a local FastAPI fixture with synthetic documents in a ne
 Run Python tests with `python -m pytest`. For the optional browser test, use Node.js with Playwright available (`npm install --no-save playwright`), then run:
 
 ```
-node tests/admin_review.browser.cjs
+node tests/ui/admin_review.browser.cjs
 ```
 
 Windows uses installed Microsoft Edge. On other platforms install the Playwright Chromium browser (`npx playwright install chromium`). Set `NEETHI_BROWSER_CHANNEL` to override the browser channel, or `NEETHI_PYTHON` to use a Python interpreter other than `.venv`. The interpreter needs the project's dependencies. Screenshots and a result summary are written to `tmp/admin-ui-results`.

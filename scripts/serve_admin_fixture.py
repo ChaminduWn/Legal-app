@@ -7,10 +7,10 @@ import uvicorn
 from pypdf import PdfWriter
 
 from app.config import Settings
-from app.models import DocumentMetadataUpdate, DocumentVersionUpdate, SectionReviewUpdate
-from app.rag.schema import LegalChunk
+from app.schemas import DocumentMetadataUpdate, DocumentVersionUpdate, SectionReviewUpdate
+from app.rag.tables import LegalChunk
 from app.rag.store import connect, replace_chunks
-from app.storage import store_file, register_asset
+from app.services.storage import store_file, register_asset
 
 
 def main():
@@ -26,9 +26,17 @@ def main():
     settings=settings.model_copy(update={'environment':'production'})
     import app.config
     import app.main
+    import app.dependencies
+    import app.routers.admin
+    import app.routers.auth
+    import app.routers.chat
+    import app.routers.frontend
+    import app.routers.site
     app.config.get_settings=lambda:settings
     app.main.get_settings=lambda:settings
-    from app.admin import initialize_admin, save_document_metadata, save_section_review
+    for module in (app.dependencies, app.routers.admin, app.routers.auth, app.routers.chat, app.routers.frontend, app.routers.site):
+        module.get_settings=lambda:settings
+    from app.services.admin import initialize_admin, save_document_metadata, save_section_review
     initialize_admin(settings.legal_ai_database)
     descriptions=[('a.pdf','Review example',3),('b.pdf','Another review example',2),('flagged.pdf','Flagged extraction example',1),
         ('published.pdf','Published example',1),('collection/සිංහල.pdf','සිංහල review example',1)]

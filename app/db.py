@@ -216,8 +216,8 @@ def _connect_postgres(database_url: str):
 
 def connect(database: Path | str | None = None):
     """
-    Connect to PostgreSQL (Supabase) if database_url is provided,
-    otherwise fallback to SQLite database file.
+    Use the configured PostgreSQL database, or SQLite for local development
+    when DATABASE_URL is not set.
     """
     settings = get_settings()
     db_url = settings.database_url
@@ -226,8 +226,16 @@ def connect(database: Path | str | None = None):
     if isinstance(database, str) and database.startswith("postgres"):
         db_url = database
 
-    if db_url and psycopg is not None:
+    if db_url:
+        if psycopg is None:
+            raise RuntimeError(
+                "DATABASE_URL is configured but PostgreSQL dependencies are missing. "
+                "Install the project dependencies, including psycopg[binary] and pgvector."
+            )
         return _connect_postgres(db_url)
+
+    if settings.environment == "production":
+        raise RuntimeError("Production requires DATABASE_URL; SQLite is available only for local development.")
 
     # SQLite fallback
     import sqlite3

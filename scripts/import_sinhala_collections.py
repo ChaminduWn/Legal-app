@@ -6,10 +6,10 @@ from pathlib import Path
 
 from pypdf import PdfReader
 
-from app.admin import list_documents, save_document_metadata
+from app.services.admin import list_documents, save_document_metadata
 from app.config import get_settings
-from app.models import DocumentMetadataUpdate
-from app.rag.schema import LegalChunk
+from app.schemas import DocumentMetadataUpdate
+from app.rag.tables import LegalChunk
 from app.rag.store import replace_document_chunks
 
 
