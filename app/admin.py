@@ -15,14 +15,17 @@ from app.models import (
 from app.db import connect, is_postgres
 from app.rag.store import initialize
 from app.catalog import save_version
-from app.auth import initialize_auth_table
+from app.auth import initialize_auth_table, initialize_user_accounts
+from app.config import get_settings
 from app.site_content import initialize_site_content
 
 
-def initialize_admin(database: Path) -> None:
+def initialize_admin(database: Path, settings=None) -> None:
     initialize(database)
+    settings = settings or get_settings()
     with connect(database) as connection:
         initialize_auth_table(connection)
+        initialize_user_accounts(connection, settings)
         initialize_site_content(connection)
         if is_postgres(connection):
             connection.execute("ALTER TABLE document_metadata ADD COLUMN IF NOT EXISTS book_author TEXT")

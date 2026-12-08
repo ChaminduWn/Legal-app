@@ -26,12 +26,23 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
 Copy-Item .env.example .env
+npm --prefix ui ci
+npm run ui:build
 python -m scripts.ingest
 fastapi dev app/main.py
 ```
 
 Open `http://127.0.0.1:8000` to use the web interface or
 `http://127.0.0.1:8000/docs` to try the API directly.
+
+The browser interface is built with React, Vite, and Tailwind CSS. Rebuild it
+after changing frontend files with `npm run ui:build`. The build is served by
+FastAPI; the existing document review interface remains available through its
+React workspace route while its review and PDF workflows are preserved.
+
+For frontend development, start FastAPI in one terminal and run
+`npm run ui:dev` in another. Vite serves the React pages at
+`http://127.0.0.1:5173` and proxies API and sign-in requests to FastAPI.
 
 ## Web interface
 
@@ -75,6 +86,19 @@ Open `http://127.0.0.1:8000/admin/documents` to:
 Section corrections invalidate only the affected semantic vector. Run
 `python -m scripts.build_embeddings` after completing a batch of corrections or
 importing a new document. The administration workspace uses a signed admin session. Configure production credentials, HTTPS, and private persistent storage before public deployment.
+
+## Accounts and administration
+
+Use `/login` for both regular user and administrator sign-in. Users can create an
+account from that screen; the first administrator is created from
+`ADMIN_USERNAME` and `ADMIN_PASSWORD` during database startup. Administrators
+are sent to `/admin`, where they can see account and legal-library counts,
+review account details, suspend or restore accounts, delete accounts, and grant
+or remove administrator access. The app prevents an administrator from
+removing their own access or disabling the last active administrator.
+
+Account email addresses are currently collected for account records but are
+not verified by email. Password reset by email is not configured.
 
 ## Clarification and source support
 

@@ -2,11 +2,12 @@ import hashlib
 import hmac
 import secrets
 import time
+import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
 from app.config import Settings
-from app.db import connect, is_postgres
+from app.db import connect
 
 COOKIE_NAME = "neethi_admin_session"
 
@@ -16,20 +17,48 @@ def create_session(username: str, settings: Settings) -> str:
     signature = hmac.new(settings.admin_session_secret.encode(), payload.encode(), hashlib.sha256).hexdigest()
     return f"{payload}|{signature}"
 
-def valid_session(token: str | None, settings: Settings) -> bool:
+def create_account_session(account_id: str, settings: Settings) -> str:
+    expires = int(time.time()) + settings.admin_session_hours * 3600
+    payload = f"{account_id}|v2|{expires}"
+    signature = hmac.new(settings.admin_session_secret.encode(), payload.encode(), hashlib.sha256).hexdigest()
+    return f"{payload}|{signature}"
+
+def session_account(token: str | None, settings: Settings, database: Path | None = None):
+    """Verify a signed session and return its current, active account record."""
     if not token:
-        return False
+        return None
     try:
+        parts = token.rsplit("|", 3)
+        if len(parts) == 4 and parts[1] == "v2":
+            account_id, version, expires, signature = parts
+            payload = f"{account_id}|{version}|{expires}"
+            expected = hmac.new(settings.admin_session_secret.encode(), payload.encode(), hashlib.sha256).hexdigest()
+            if not hmac.compare_digest(signature, expected) or int(expires) <= int(time.time()):
+                return None
+            with connect(database or settings.legal_ai_database) as conn:
+                row = conn.execute("SELECT id, username, display_name, email, role, status, created_at, last_login FROM user_accounts WHERE id = ?", (account_id,)).fetchone()
+                if not row or row["status"] != "active":
+                    return None
+                return dict(row)
+        # Accept existing signed administrator cookies until they expire.
         username, expires, signature = token.rsplit("|", 2)
         payload = f"{username}|{expires}"
         expected = hmac.new(settings.admin_session_secret.encode(), payload.encode(), hashlib.sha256).hexdigest()
-        return hmac.compare_digest(signature, expected) and hmac.compare_digest(username, settings.admin_username) and int(expires) > int(time.time())
-    except (ValueError, TypeError):
-        return False
+        if not hmac.compare_digest(signature, expected) or not hmac.compare_digest(username, settings.admin_username) or int(expires) <= int(time.time()):
+            return None
+        with connect(database or settings.legal_ai_database) as conn:
+            row = conn.execute("SELECT id, username, display_name, email, role, status, created_at, last_login FROM user_accounts WHERE lower(username) = lower(?)", (username,)).fetchone()
+            if not row or row["status"] != "active" or row["role"] != "admin":
+                return None
+            return dict(row)
+    except Exception:
+        return None
+
+def valid_session(token: str | None, settings: Settings) -> bool:
+    account = session_account(token, settings)
+    return bool(account and account["role"] == "admin")
 
 def initialize_auth_table(connection) -> None:
-    if is_postgres(connection):
-        return
     connection.execute(
         """
         CREATE TABLE IF NOT EXISTS admin_credentials (
@@ -40,6 +69,127 @@ def initialize_auth_table(connection) -> None:
         )
         """
     )
+
+def initialize_user_accounts(connection, settings: Settings) -> None:
+    initialize_auth_table(connection)
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS user_accounts (
+            id TEXT PRIMARY KEY,
+            username TEXT NOT NULL UNIQUE,
+            display_name TEXT NOT NULL,
+            email TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL,
+            salt TEXT NOT NULL,
+            role TEXT NOT NULL DEFAULT 'user',
+            status TEXT NOT NULL DEFAULT 'active',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            last_login TEXT,
+            CHECK (role IN ('user', 'admin')),
+            CHECK (status IN ('active', 'suspended'))
+        )
+    """)
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS user_admin_audit (
+            id TEXT PRIMARY KEY,
+            actor_username TEXT NOT NULL,
+            target_username TEXT NOT NULL,
+            action TEXT NOT NULL,
+            details TEXT,
+            created_at TEXT NOT NULL
+        )
+    """)
+
+    # Older deployments may already have user_accounts(username, password_hash,
+    # salt, role, created_at, updated_at). Add the newer fields in place so
+    # existing credentials and roles are preserved across the migration.
+    columns = {row["name"] for row in connection.execute("PRAGMA table_info(user_accounts)")}
+    migrations = {
+        "id": "TEXT",
+        "display_name": "TEXT",
+        "email": "TEXT",
+        "status": "TEXT NOT NULL DEFAULT 'active'",
+        "last_login": "TEXT",
+    }
+    for column, definition in migrations.items():
+        if column not in columns:
+            connection.execute(f"ALTER TABLE user_accounts ADD COLUMN {column} {definition}")
+
+    now = datetime.now(UTC).isoformat()
+    rows = connection.execute("""
+        SELECT username FROM user_accounts
+        WHERE id IS NULL OR display_name IS NULL OR email IS NULL OR status IS NULL
+    """).fetchall()
+    for row in rows:
+        account_username = row["username"]
+        connection.execute("""
+            UPDATE user_accounts
+            SET id = COALESCE(id, ?),
+                display_name = COALESCE(display_name, ?),
+                email = COALESCE(email, ?),
+                status = COALESCE(status, 'active'),
+                updated_at = COALESCE(updated_at, ?)
+            WHERE username = ?
+        """, (str(uuid.uuid4()), account_username, f"{account_username}@local.invalid", now, account_username))
+
+    connection.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_user_accounts_id ON user_accounts(id)")
+    connection.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_user_accounts_email ON user_accounts(email)")
+    username = settings.admin_username.strip().lower()
+    existing = connection.execute("SELECT id FROM user_accounts WHERE lower(username) = ?", (username,)).fetchone()
+    if existing:
+        # The account configured in the deployment environment remains its
+        # bootstrap administrator after schema migrations.
+        connection.execute("UPDATE user_accounts SET role = 'admin' WHERE lower(username) = ?", (username,))
+        return
+
+    legacy = connection.execute("SELECT password_hash, salt FROM admin_credentials WHERE username = ?", (settings.admin_username,)).fetchone()
+    salt = legacy["salt"] if legacy else secrets.token_hex(16)
+    password_hash = legacy["password_hash"] if legacy else hash_password(settings.admin_password, salt)
+    connection.execute("""
+        INSERT INTO user_accounts (id, username, display_name, email, password_hash, salt, role, status, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, 'admin', 'active', ?, ?)
+        ON CONFLICT(username) DO NOTHING
+    """, (str(uuid.uuid4()), username, "Administrator", f"{username}@local.invalid", password_hash, salt, now, now))
+
+def register_account(database: Path, display_name: str, username: str, email: str, password: str) -> dict:
+    display_name = display_name.strip()
+    username = username.strip().lower()
+    email = email.strip().lower()
+    if len(display_name) < 2 or len(display_name) > 100:
+        raise ValueError("Enter a name between 2 and 100 characters.")
+    if not username or len(username) > 64 or not username.replace(".", "").replace("_", "").replace("-", "").isalnum():
+        raise ValueError("Use 1–64 letters or numbers; dots, underscores, and hyphens are also allowed.")
+    if len(email) > 254 or "@" not in email or email.startswith("@") or email.endswith("@"):
+        raise ValueError("Enter a valid email address.")
+    if len(password) < 8:
+        raise ValueError("Password must contain at least 8 characters.")
+    if len(password) > 200:
+        raise ValueError("Password must be no longer than 200 characters.")
+    now = datetime.now(UTC).isoformat()
+    salt = secrets.token_hex(16)
+    account_id = str(uuid.uuid4())
+    with connect(database) as conn:
+        initialize_user_accounts(conn, get_settings())
+        conn.execute("""INSERT INTO user_accounts
+            (id, username, display_name, email, password_hash, salt, role, status, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, 'user', 'active', ?, ?)""",
+            (account_id, username, display_name, email, hash_password(password, salt), salt, now, now))
+    return {"id": account_id, "username": username, "display_name": display_name, "email": email, "role": "user", "status": "active", "created_at": now, "last_login": None}
+
+def authenticate_account(database: Path, identifier: str, password: str):
+    with connect(database) as conn:
+        row = conn.execute("""SELECT * FROM user_accounts
+            WHERE lower(username) = lower(?) OR lower(email) = lower(?)""", (identifier.strip(), identifier.strip())).fetchone()
+        if not row:
+            return None
+        computed = hash_password(password, row["salt"])
+        if not hmac.compare_digest(computed, row["password_hash"]) or row["status"] != "active":
+            return None
+        now = datetime.now(UTC).isoformat()
+        conn.execute("UPDATE user_accounts SET last_login = ?, updated_at = ? WHERE id = ?", (now, now, row["id"]))
+        account = dict(row)
+        account["last_login"] = now
+        return account
 
 def hash_password(password: str, salt: str) -> str:
     return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 100_000).hex()
@@ -62,7 +212,13 @@ def valid_credentials(username: str, password: str, settings: Settings, database
     return hmac.compare_digest(password, settings.admin_password)
 
 def update_admin_password(database: Path, username: str, current_password: str, new_password: str, settings: Settings) -> None:
-    if not valid_credentials(username, current_password, settings, database):
+    with connect(database) as conn:
+        row = conn.execute("SELECT password_hash, salt, role FROM user_accounts WHERE lower(username) = lower(?)", (username,)).fetchone()
+    if row:
+        is_valid = row["role"] == "admin" and hmac.compare_digest(hash_password(current_password, row["salt"]), row["password_hash"])
+    else:
+        is_valid = valid_credentials(username, current_password, settings, database)
+    if not is_valid:
         raise ValueError("Current password is incorrect.")
     if len(new_password) < 8:
         raise ValueError("New password must be at least 8 characters long.")
@@ -76,14 +232,17 @@ def update_admin_password(database: Path, username: str, current_password: str, 
     now = datetime.now(UTC).isoformat()
     with connect(database) as conn:
         initialize_auth_table(conn)
-        conn.execute(
-            """
-            INSERT INTO admin_credentials (username, password_hash, salt, updated_at)
-            VALUES (?, ?, ?, ?)
-            ON CONFLICT(username) DO UPDATE SET
-                password_hash = excluded.password_hash,
-                salt = excluded.salt,
-                updated_at = excluded.updated_at
-            """,
-            (username, hashed, salt, now),
-        )
+        if username.strip().lower() == settings.admin_username.strip().lower():
+            conn.execute(
+                """
+                INSERT INTO admin_credentials (username, password_hash, salt, updated_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(username) DO UPDATE SET
+                    password_hash = excluded.password_hash,
+                    salt = excluded.salt,
+                    updated_at = excluded.updated_at
+                """,
+                (settings.admin_username, hashed, salt, now),
+            )
+        conn.execute("""UPDATE user_accounts SET password_hash = ?, salt = ?, updated_at = ?
+            WHERE lower(username) = lower(?) AND role = 'admin'""", (hashed, salt, now, username))

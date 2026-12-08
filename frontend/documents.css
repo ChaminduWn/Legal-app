@@ -1048,3 +1048,91 @@ progress::-webkit-progress-value {
   color:#ff9898;
   border:1px solid #6b2830;
 }
+
+
+/* Give the original page the most room in the side-by-side review. */
+.review-columns {
+  grid-template-columns:150px minmax(300px,.86fr) minmax(380px,1.25fr);
+}
+.pdf-panel-actions {
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.pdf-panel-actions .primary-button {
+  width:auto;
+}
+.pdf-panel iframe {
+  height:min(780px,calc(100dvh - 280px));
+  min-height:480px;
+}
+@media(max-width:1280px) and (min-width:761px) {
+  .review-columns {
+    grid-template-columns:125px minmax(260px,.86fr) minmax(340px,1.2fr);
+  }
+  .pdf-panel {
+    grid-column:auto;
+    border-left:1px solid var(--line);
+    border-top:0;
+  }
+  .pdf-panel iframe {
+    height:min(700px,calc(100dvh - 260px));
+    min-height:420px;
+  }
+}
+@media(max-width:760px) {
+  .review-columns {
+    display:block;
+  }
+  .pdf-panel {
+    border-left:0;
+    border-top:1px solid var(--line);
+  }
+  .pdf-panel iframe {
+    height:65vh;
+    min-height:360px;
+  }
+  .pdf-panel-actions {
+    width:100%;
+    justify-content:space-between;
+  }
+}
+body.pdf-focus-mode .collection-overview,
+body.pdf-focus-mode .document-sidebar,
+body.pdf-focus-mode .document-header,
+body.pdf-focus-mode .review-steps,
+body.pdf-focus-mode #document-load-error,
+body.pdf-focus-mode .review-help-row,
+body.pdf-focus-mode #review-complete,
+body.pdf-focus-mode .publication-checks,
+body.pdf-focus-mode .section-navigator,
+body.pdf-focus-mode .section-editor {
+  display:none !important;
+}
+body.pdf-focus-mode .review-layout {
+  display:block;
+}
+body.pdf-focus-mode .review-workspace,
+body.pdf-focus-mode #workspace-content,
+body.pdf-focus-mode .review-columns {
+  min-height:0;
+  height:calc(100dvh - 76px);
+}
+body.pdf-focus-mode .pdf-panel {
+  display:flex;
+  height:100%;
+  flex-direction:column;
+  border:0;
+}
+body.pdf-focus-mode .pdf-panel .panel-title {
+  flex:0 0 auto;
+  padding:10px 18px;
+}
+body.pdf-focus-mode .pdf-panel iframe {
+  flex:1 1 auto;
+  height:auto;
+  min-height:0;
+}
+body.pdf-focus-mode .pdf-help {
+  display:none;
+}

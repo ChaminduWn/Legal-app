@@ -1,0 +1,9 @@
+{
+  "name": "neethi-legal-ai",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "ui:dev": "npm --prefix ui run dev",
+    "ui:build": "npm --prefix ui run build"
+  }
+}

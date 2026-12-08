@@ -75,8 +75,8 @@ async function loadCollection() {
   const selected = $("topic-filter").value; $("topic-filter").replaceChildren(new Option("All topics", "")); (topics || []).forEach(t => $("topic-filter").add(new Option(t.name, t.topic_id))); $("topic-filter").value = selected; $("topic-filter").disabled = topics === null;
   renderOverview(); renderDocuments();
 }
-function originalUrl(d, page = 1) { const base = `/api/admin/documents/${routePart(d.source_file)}`; return d.extraction_method === "ocr" ? `${base}/original?page=${page}` : `${base}/pdf#page=${page}`; }
-function showOriginal(page = 1) { if (!state.activeDocument) return; const url = originalUrl(state.activeDocument, page); $("pdf-frame").src = url; $("open-original").href = url; $("pdf-open-link").href = url; $("pdf-page-label").textContent = `Original page ${page}`; }
+function originalUrl(d, page = 1) { const base = `/api/admin/documents/${routePart(d.source_file)}`; return d.extraction_method === "ocr" ? `${base}/original?page=${page}` : `${base}/pdf#page=${page}&zoom=page-width&navpanes=0`; }
+function showOriginal(page = 1) { if (!state.activeDocument) return; const d = state.activeDocument, url = originalUrl(d, page); $("pdf-frame").src = url; $("open-original").href = url; $("pdf-open-link").href = url; $("pdf-open-link").textContent = d.extraction_method === "ocr" ? "Open original page in new tab ↗" : "Open full PDF in new tab ↗"; $("pdf-page-label").textContent = `Original page ${page}`; }
 function rememberPosition() { try { sessionStorage.setItem("neethi-review-position", JSON.stringify({ document: state.activeDocument?.source_file, section: state.activeSection?.source_id })); } catch {} }
 async function selectDocument(d, options = {}) {
   if (!options.skipGuard && !allowLeave()) return;
@@ -288,6 +288,19 @@ document.querySelectorAll("[data-close]").forEach(button => button.addEventListe
 document.querySelectorAll("a[data-leave]").forEach(link => link.addEventListener("click", event => { if (!allowLeave()) event.preventDefault(); }));
 document.querySelectorAll("form[data-leave]").forEach(form => form.addEventListener("submit", event => { if (!allowLeave()) event.preventDefault(); }));
 $("start-review").addEventListener("click", () => nextDocument(true)); $("next-document").addEventListener("click", () => nextDocument()); $("retry-document").addEventListener("click", () => selectDocument(state.activeDocument));
+$("pdf-focus-toggle").addEventListener("click", () => {
+  const focused = document.body.classList.toggle("pdf-focus-mode");
+  $("pdf-focus-toggle").textContent = focused ? "Back to review" : "Enlarge PDF";
+  $("pdf-focus-toggle").setAttribute("aria-pressed", String(focused));
+  if (focused) $("pdf-focus-toggle").focus();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && document.body.classList.contains("pdf-focus-mode") && !document.querySelector("dialog[open]")) {
+    document.body.classList.remove("pdf-focus-mode");
+    $("pdf-focus-toggle").textContent = "Enlarge PDF";
+    $("pdf-focus-toggle").setAttribute("aria-pressed", "false");
+  }
+});
 ["metadata-button", "complete-details"].forEach(id => $(id).addEventListener("click", openMetadata));
 ["document-filter", "status-filter", "attention-filter", "topic-filter", "sort-filter"].forEach(id => $(id).addEventListener(id === "document-filter" ? "input" : "change", () => { state.page = 1; renderDocuments(); }));
 ["section-filter", "section-status-filter"].forEach(id => $(id).addEventListener(id === "section-filter" ? "input" : "change", renderSections));

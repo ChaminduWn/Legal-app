@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 from tempfile import TemporaryDirectory
 from uuid import uuid4
+from datetime import UTC, datetime
 from dataclasses import replace
 from app.storage import store_file, register_asset, resolve_asset
 from pathlib import Path
@@ -39,6 +40,9 @@ from app.models import (
     LegalRelationship,
     AuditEvent,
     ChangePasswordRequest,
+    AccountRegistrationRequest,
+    AccountLoginRequest,
+    AccountAdminUpdate,
 )
 from app.rag.extract import extract_pdf, extract_images
 from app.rag.store import (
@@ -51,7 +55,10 @@ from app.rag.store import (
 from app.services.legal_answer import answer_question
 from app.services.language import detect_language
 from app.services.query_analysis import assess_query
-from app.auth import COOKIE_NAME, create_session, valid_credentials, valid_session, update_admin_password
+from app.auth import (
+    COOKIE_NAME, authenticate_account, create_account_session, session_account,
+    update_admin_password,
+)
 from app.site_content import get_site_content, save_site_content, reset_site_content
 
 
@@ -59,7 +66,7 @@ from app.site_content import get_site_content, save_site_content, reset_site_con
 async def lifespan(_: FastAPI):
     database = get_settings().legal_ai_database
     initialize(database)
-    initialize_admin(database)
+    initialize_admin(database, get_settings())
     yield
 
 
@@ -72,17 +79,31 @@ app = FastAPI(
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 WORKSPACE_DIR = Path(__file__).resolve().parent.parent
+FRONTEND_DIST = WORKSPACE_DIR / "frontend-dist"
+REACT_INDEX = FRONTEND_DIST / "index.html"
 app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
+app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets", check_dir=False), name="assets")
+
+
+def frontend_file(legacy_name: str) -> FileResponse:
+    """Serve the built React app, falling back to the original page before a build."""
+    return FileResponse(REACT_INDEX if REACT_INDEX.is_file() else FRONTEND_DIR / legacy_name)
 
 
 @app.middleware("http")
 async def protect_admin(request: Request, call_next):
     path = request.url.path
-    protected = path == "/admin/documents" or path.startswith("/api/admin/")
-    if protected and not valid_session(request.cookies.get(COOKIE_NAME), get_settings()):
-        if path.startswith("/api/"):
-            return JSONResponse({"detail": "Admin sign-in required."}, status_code=401)
-        return RedirectResponse("/admin/login", status_code=303)
+    protected = path in {"/admin", "/admin/", "/admin/documents", "/static/documents.html"} or path.startswith("/api/admin/")
+    if protected:
+        account = session_account(request.cookies.get(COOKIE_NAME), get_settings())
+        if not account:
+            if path.startswith("/api/"):
+                return JSONResponse({"detail": "Sign in to continue."}, status_code=401)
+            return RedirectResponse("/login?next=/admin", status_code=303)
+        if account["role"] != "admin":
+            if path.startswith("/api/"):
+                return JSONResponse({"detail": "Administrator access is required."}, status_code=403)
+            return RedirectResponse("/", status_code=303)
     response = await call_next(request)
     if protected or path in {"/static/documents.js", "/static/documents.css"}:
         response.headers["Cache-Control"] = "no-store"
@@ -91,22 +112,36 @@ async def protect_admin(request: Request, call_next):
 
 @app.get("/", include_in_schema=False)
 def frontend() -> FileResponse:
-    return FileResponse(FRONTEND_DIR / "index.html")
+    return frontend_file("index.html")
 
 
 @app.get("/evaluation", include_in_schema=False)
 def evaluation_frontend() -> FileResponse:
-    return FileResponse(FRONTEND_DIR / "evaluation.html")
+    return frontend_file("evaluation.html")
 
 
 @app.get("/admin/documents", include_in_schema=False)
 def document_admin_frontend() -> FileResponse:
-    return FileResponse(FRONTEND_DIR / "documents.html")
+    return frontend_file("documents.html")
+
+
+@app.get("/admin", include_in_schema=False)
+def admin_dashboard_frontend() -> FileResponse:
+    return frontend_file("documents.html")
+
+
+@app.get("/login", include_in_schema=False)
+def shared_login_frontend(request: Request):
+    account = session_account(request.cookies.get(COOKIE_NAME), get_settings())
+    if account:
+        return RedirectResponse("/admin" if account["role"] == "admin" else "/account", status_code=303)
+    return frontend_file("admin-login.html")
 
 
 @app.get("/admin/login", include_in_schema=False)
 def admin_login_frontend(request: Request):
-    if valid_session(request.cookies.get(COOKIE_NAME), get_settings()):
+    account = session_account(request.cookies.get(COOKIE_NAME), get_settings())
+    if account and account["role"] == "admin":
         return RedirectResponse("/admin/documents", status_code=303)
     return FileResponse(FRONTEND_DIR / "admin-login.html")
 
@@ -114,10 +149,11 @@ def admin_login_frontend(request: Request):
 @app.post("/admin/login", include_in_schema=False)
 def admin_login(username: str = Form(), password: str = Form()):
     settings = get_settings()
-    if not valid_credentials(username, password, settings, database=settings.legal_ai_database):
-        return RedirectResponse("/admin/login?error=1", status_code=303)
+    account = authenticate_account(settings.legal_ai_database, username, password)
+    if not account or account["role"] != "admin":
+        return RedirectResponse("/login?error=1&next=/admin", status_code=303)
     response = RedirectResponse("/admin/documents", status_code=303)
-    response.set_cookie(COOKIE_NAME, create_session(username, settings), max_age=settings.admin_session_hours * 3600, httponly=True, samesite="strict", secure=settings.environment == "production", path="/")
+    response.set_cookie(COOKIE_NAME, create_account_session(account["id"], settings), max_age=settings.admin_session_hours * 3600, httponly=True, samesite="strict", secure=settings.environment == "production", path="/")
     return response
 
 
@@ -126,6 +162,57 @@ def admin_logout():
     response = RedirectResponse("/", status_code=303)
     response.delete_cookie(COOKIE_NAME, path="/")
     return response
+
+
+@app.post("/api/auth/register")
+def account_register(request: AccountRegistrationRequest):
+    settings = get_settings()
+    try:
+        account = register_account(settings.legal_ai_database, request.display_name, request.username, request.email, request.password)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        if "unique" in str(exc).lower() or "duplicate" in str(exc).lower():
+            raise HTTPException(status_code=409, detail="That username or email is already registered.") from exc
+        raise
+    response = JSONResponse({"account": account})
+    response.set_cookie(COOKIE_NAME, create_account_session(account["id"], settings), max_age=settings.admin_session_hours * 3600, httponly=True, samesite="strict", secure=settings.environment == "production", path="/")
+    return response
+
+
+@app.post("/api/auth/login")
+def account_login(request: AccountLoginRequest):
+    settings = get_settings()
+    account = authenticate_account(settings.legal_ai_database, request.identifier, request.password)
+    if not account:
+        raise HTTPException(status_code=401, detail="The sign-in details were not recognized, or this account is suspended.")
+    safe_account = {key: account[key] for key in ("id", "username", "display_name", "email", "role", "status", "created_at", "last_login")}
+    response = JSONResponse({"account": safe_account})
+    response.set_cookie(COOKIE_NAME, create_account_session(account["id"], settings), max_age=settings.admin_session_hours * 3600, httponly=True, samesite="strict", secure=settings.environment == "production", path="/")
+    return response
+
+
+@app.get("/api/auth/me")
+def account_me(request: Request):
+    account = session_account(request.cookies.get(COOKIE_NAME), get_settings())
+    if not account:
+        raise HTTPException(status_code=401, detail="Sign in to continue.")
+    return {key: account[key] for key in ("id", "username", "display_name", "email", "role", "status", "created_at", "last_login")}
+
+
+@app.post("/api/auth/logout")
+def account_logout():
+    response = JSONResponse({"status": "ok"})
+    response.delete_cookie(COOKIE_NAME, path="/")
+    return response
+
+
+@app.get("/account", include_in_schema=False)
+def user_account_frontend(request: Request):
+    account = session_account(request.cookies.get(COOKIE_NAME), get_settings())
+    if not account:
+        return RedirectResponse("/login", status_code=303)
+    return frontend_file("index.html")
 
 
 @app.get("/health")
@@ -157,6 +244,89 @@ def evaluate_retrieval() -> EvaluationSummary:
 @app.get("/api/admin/documents", response_model=list[DocumentSummary])
 def admin_documents() -> list[DocumentSummary]:
     return list_documents(get_settings().legal_ai_database)
+
+
+@app.get("/api/admin/overview")
+def admin_overview():
+    database = get_settings().legal_ai_database
+    with connect(database) as connection:
+        def count(sql):
+            row = connection.execute(sql).fetchone()
+            return int(row[0] or 0) if row else 0
+        return {
+            "documents": count("SELECT COUNT(*) FROM document_records"),
+            "documents_verified": count("SELECT COUNT(*) FROM document_metadata WHERE status = 'verified'"),
+            "documents_in_review": count("SELECT COUNT(*) FROM document_metadata WHERE status = 'in_review'"),
+            "sections": count("SELECT COUNT(*) FROM legal_chunks"),
+            "sections_verified": count("SELECT COUNT(*) FROM section_reviews WHERE status = 'verified'"),
+            "source_files": count("SELECT COUNT(*) FROM document_assets"),
+            "relationships": count("SELECT COUNT(*) FROM legal_relationships"),
+            "users": count("SELECT COUNT(*) FROM user_accounts WHERE role = 'user'"),
+            "users_active": count("SELECT COUNT(*) FROM user_accounts WHERE role = 'user' AND status = 'active'"),
+            "users_suspended": count("SELECT COUNT(*) FROM user_accounts WHERE role = 'user' AND status = 'suspended'"),
+            "administrators": count("SELECT COUNT(*) FROM user_accounts WHERE role = 'admin' AND status = 'active'"),
+        }
+
+
+@app.get("/api/admin/users")
+def admin_users():
+    with connect(get_settings().legal_ai_database) as connection:
+        rows = connection.execute("""SELECT id, username, display_name, email, role, status, created_at, last_login
+            FROM user_accounts ORDER BY created_at DESC""").fetchall()
+    return [dict(row) for row in rows]
+
+
+def _record_user_admin_action(connection, actor: str, target: str, action: str, details: str = ""):
+    connection.execute("""INSERT INTO user_admin_audit (id, actor_username, target_username, action, details, created_at)
+        VALUES (?, ?, ?, ?, ?, ?)""", (str(uuid4()), actor, target, action, details, datetime.now(UTC).isoformat()))
+
+
+@app.patch("/api/admin/users/{account_id}")
+def update_account_access(account_id: str, update: AccountAdminUpdate, request: Request):
+    if update.role is None and update.status is None:
+        raise HTTPException(status_code=400, detail="Choose a role or account status to update.")
+    settings = get_settings()
+    actor = session_account(request.cookies.get(COOKIE_NAME), settings)
+    if not actor or actor["role"] != "admin":
+        raise HTTPException(status_code=401, detail="Administrator sign-in required.")
+    with connect(settings.legal_ai_database) as connection:
+        connection.execute("BEGIN IMMEDIATE")
+        target = connection.execute("SELECT id, username, role, status FROM user_accounts WHERE id = ?", (account_id,)).fetchone()
+        if not target:
+            raise HTTPException(status_code=404, detail="Account not found.")
+        if actor and actor["id"] == account_id and (update.status == "suspended" or update.role == "user"):
+            raise HTTPException(status_code=400, detail="You cannot suspend or remove your own administrator access.")
+        next_role = update.role or target["role"]
+        next_status = update.status or target["status"]
+        if target["role"] == "admin" and target["status"] == "active" and (next_role != "admin" or next_status != "active"):
+            active_admins = connection.execute("SELECT COUNT(*) FROM user_accounts WHERE role = 'admin' AND status = 'active'").fetchone()[0]
+            if active_admins <= 1:
+                raise HTTPException(status_code=400, detail="At least one active administrator must remain.")
+        connection.execute("UPDATE user_accounts SET role = ?, status = ?, updated_at = ? WHERE id = ?", (next_role, next_status, datetime.now(UTC).isoformat(), account_id))
+        _record_user_admin_action(connection, actor["username"] if actor else "admin", target["username"], "account_updated", f"role={next_role}; status={next_status}")
+    return {"id": account_id, "role": next_role, "status": next_status}
+
+
+@app.delete("/api/admin/users/{account_id}")
+def delete_account(account_id: str, request: Request):
+    settings = get_settings()
+    actor = session_account(request.cookies.get(COOKIE_NAME), settings)
+    if not actor or actor["role"] != "admin":
+        raise HTTPException(status_code=401, detail="Administrator sign-in required.")
+    with connect(settings.legal_ai_database) as connection:
+        connection.execute("BEGIN IMMEDIATE")
+        target = connection.execute("SELECT id, username, role, status FROM user_accounts WHERE id = ?", (account_id,)).fetchone()
+        if not target:
+            raise HTTPException(status_code=404, detail="Account not found.")
+        if actor and actor["id"] == account_id:
+            raise HTTPException(status_code=400, detail="You cannot delete your own account.")
+        if target["role"] == "admin" and target["status"] == "active":
+            active_admins = connection.execute("SELECT COUNT(*) FROM user_accounts WHERE role = 'admin' AND status = 'active'").fetchone()[0]
+            if active_admins <= 1:
+                raise HTTPException(status_code=400, detail="At least one active administrator must remain.")
+        _record_user_admin_action(connection, actor["username"] if actor else "admin", target["username"], "account_deleted")
+        connection.execute("DELETE FROM user_accounts WHERE id = ?", (account_id,))
+    return {"status": "deleted"}
 
 
 @app.get(
@@ -287,14 +457,15 @@ def read_site_content():
 def admin_change_password(request: ChangePasswordRequest, req: Request):
     settings = get_settings()
     token = req.cookies.get(COOKIE_NAME)
-    if not valid_session(token, settings):
+    account = session_account(token, settings)
+    if not account or account["role"] != "admin":
         raise HTTPException(status_code=401, detail="Admin sign-in required.")
     if request.new_password != request.confirm_password:
         raise HTTPException(status_code=400, detail="New passwords do not match.")
     try:
         update_admin_password(
             settings.legal_ai_database,
-            settings.admin_username,
+            account["username"],
             request.current_password,
             request.new_password,
             settings,
