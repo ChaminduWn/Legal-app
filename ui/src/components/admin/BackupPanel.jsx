@@ -1,7 +1,7 @@
 import { downloadDatabaseBackup, restoreDatabaseBackup } from "../../api/admin.js";
 import { useRef, useState } from "react";
 
-const button = "rounded-xl px-4 py-2.5 font-semibold transition focus:outline-none focus:ring-2 focus:ring-blue-400 disabled:opacity-50";
+const button = "rounded-md px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:opacity-50";
 
 export default function BackupControls() {
   const picker = useRef(null);
@@ -38,17 +38,23 @@ export default function BackupControls() {
     finally { setBusy(false); }
   }
 
-  return <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-    <div className="flex flex-wrap items-center justify-between gap-4">
-      <div><h2 className="text-xl font-semibold text-slate-950">Database backup</h2>
-        <p className="mt-1 max-w-2xl text-sm text-slate-600">Save a ZIP containing PostgreSQL review and publication data, plus the original PDF and page files.</p></div>
-      <div className="flex flex-wrap gap-2">
-        <button className={`${button} bg-blue-600 text-white hover:bg-blue-700`} disabled={busy} onClick={download}>{busy ? "Please wait…" : "Download backup"}</button>
-        <button className={`${button} border border-slate-300 text-slate-800 hover:bg-slate-50`} disabled={busy} onClick={() => picker.current?.click()}>Restore backup</button>
-        <input ref={picker} className="hidden" type="file" accept=".zip,application/zip" onChange={restore}/>
+  return (
+    <section className="mt-6 rounded-lg border border-slate-200 bg-white p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="font-serif text-2xl font-semibold text-slate-950">Database backup</h2>
+          <p className="mt-1 max-w-2xl text-sm text-slate-600">A ZIP with the PostgreSQL review and publication data, plus the original PDF and page files.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button className={`${button} bg-blue-700 text-white hover:bg-blue-800`} disabled={busy} onClick={download}>{busy ? "Please wait…" : "Download backup"}</button>
+          <button className={`${button} border border-slate-300 bg-white text-slate-800 hover:bg-slate-50`} disabled={busy} onClick={() => picker.current?.click()}>Restore backup</button>
+          <input ref={picker} className="hidden" type="file" accept=".zip,application/zip" onChange={restore} />
+        </div>
       </div>
-    </div>
-    {message && <p role={error ? "alert" : "status"} className={`mt-4 rounded-lg p-3 text-sm ${error ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800"}`}>{message}</p>}
-    <p className="mt-3 text-xs text-slate-500">Restore replaces the active database. Keep downloaded backups on a separate device or cloud drive.</p>
-  </section>;
+      {message && (
+        <p role={error ? "alert" : "status"} className={`mt-4 rounded-md border p-3 text-sm ${error ? "border-red-200 bg-red-50 text-red-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>{message}</p>
+      )}
+      <p className="mt-3 text-xs text-slate-500">Restore replaces the active database. Keep downloaded backups on a separate device or cloud drive.</p>
+    </section>
+  );
 }

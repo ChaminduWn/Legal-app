@@ -47,7 +47,11 @@ legal-app/
 │       │   ├── useLegalSearch.js
 │       │   └── useAuth.js
 │       ├── components/
-│       │   ├── layout/                   # Brand, shared site header and footer
+│       │   ├── layout/                   # Individually editable shared layout pieces
+│       │   │   ├── Header.jsx
+│       │   │   ├── Footer.jsx
+│       │   │   ├── Brand.jsx
+│       │   │   └── SiteLayout.jsx
 │       │   ├── search/                   # Question, follow-up, answer and evidence UI
 │       │   └── admin/                    # Backup panel and account review table
 │       ├── pages/
