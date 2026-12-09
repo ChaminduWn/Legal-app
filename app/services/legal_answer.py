@@ -16,10 +16,11 @@ Return concise, practical, neutral information in the requested JSON schema."""
 
 
 def answer_question(
-    question: str, sources: list[LegalSource], settings: Settings, as_of: str | None = None
+    question: str, sources: list[LegalSource], settings: Settings, as_of: str | None = None,
+    preferred_language: str | None = None,
 ) -> ChatResponse:
-    assessment = assess_query(question, sources)
-    language = detect_language(question)
+    assessment = assess_query(question, sources, preferred_language)
+    language = preferred_language or detect_language(question)
     if not sources:
         return insufficient_response(
             confidence_reason=assessment.confidence_reason,

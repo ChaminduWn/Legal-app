@@ -110,6 +110,7 @@ def initialize_user_accounts(connection, settings: Settings) -> None:
         "email": "TEXT",
         "status": "TEXT NOT NULL DEFAULT 'active'",
         "last_login": "TEXT",
+        "username_changed_at": "TEXT",
     }
     for column, definition in migrations.items():
         if column not in columns:
@@ -246,3 +247,17 @@ def update_admin_password(database: Path, username: str, current_password: str, 
             )
         conn.execute("""UPDATE user_accounts SET password_hash = ?, salt = ?, updated_at = ?
             WHERE lower(username) = lower(?) AND role = 'admin'""", (hashed, salt, now, username))
+
+
+def update_account_password(database: Path, account_id: str, current_password: str, new_password: str) -> None:
+    if len(new_password) < 8:
+        raise ValueError("New password must be at least 8 characters long.")
+    if current_password == new_password:
+        raise ValueError("New password must be different from current password.")
+    with connect(database) as conn:
+        account = conn.execute("SELECT password_hash, salt FROM user_accounts WHERE id = ?", (account_id,)).fetchone()
+        if not account or not hmac.compare_digest(hash_password(current_password, account["salt"]), account["password_hash"]):
+            raise ValueError("Current password is incorrect.")
+        salt = secrets.token_hex(16)
+        conn.execute("UPDATE user_accounts SET password_hash = ?, salt = ?, updated_at = ? WHERE id = ?",
+                     (hash_password(new_password, salt), salt, datetime.now(UTC).isoformat(), account_id))

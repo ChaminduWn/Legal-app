@@ -9,8 +9,13 @@ export default function Brand({ to = "/home", dark = false, subtitle = "Sri Lank
     >
       <span
         aria-hidden="true"
-        className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-blue-800 text-[22px] leading-none text-amber-300 ring-1 ring-inset ring-amber-300/40"
-        style={{ fontFamily: "'Noto Serif Sinhala','Iskoola Pota',serif" }}
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-md text-[22px] leading-none ring-1 ring-inset"
+        style={{
+          fontFamily: "'Noto Serif Sinhala','Iskoola Pota',serif",
+          background: "var(--logo-bg)",
+          color: "var(--logo-fg)",
+          "--tw-ring-color": "var(--logo-ring)",
+        }}
       >
         නී
       </span>

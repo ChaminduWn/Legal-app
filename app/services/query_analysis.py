@@ -85,9 +85,9 @@ def _contains(text: str, phrases: set[str]) -> bool:
     return any(phrase in text for phrase in phrases)
 
 
-def assess_query(question: str, sources: list[LegalSource]) -> QueryAssessment:
+def assess_query(question: str, sources: list[LegalSource], preferred_language: str | None = None) -> QueryAssessment:
     normalized = " ".join(question.lower().split())
-    language = detect_language(question)
+    language = preferred_language or detect_language(question)
     domain = "general"
     expected_laws: set[str] = set()
     for candidate, phrases, laws in DOMAIN_RULES:

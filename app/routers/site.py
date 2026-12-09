@@ -1,5 +1,9 @@
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from datetime import UTC, datetime
+from uuid import uuid4
+from fastapi import APIRouter, Depends, HTTPException
 from app.config import get_settings
+from app.db import connect
+from app.schemas import ContactMessageRequest
 from app.services.site_content import get_site_content, save_site_content, reset_site_content
 
 from app.dependencies import require_admin
@@ -25,3 +29,20 @@ def update_admin_site_content(content: dict):
 def reset_admin_site_content():
     saved = reset_site_content(get_settings().legal_ai_database)
     return {"status": "ok", "content": saved}
+
+
+@router.post("/api/contact")
+def send_contact_message(message: ContactMessageRequest):
+    with connect(get_settings().legal_ai_database) as connection:
+        connection.execute(
+            "INSERT INTO contact_messages (id, name, email, message, created_at, status) VALUES (?, ?, ?, ?, ?, 'new')",
+            (str(uuid4()), message.name.strip(), message.email.strip(), message.message.strip(), datetime.now(UTC).isoformat()),
+        )
+    return {"status": "received"}
+
+
+@router.get("/api/admin/contact-messages", dependencies=[Depends(require_admin)])
+def list_contact_messages():
+    with connect(get_settings().legal_ai_database) as connection:
+        rows = connection.execute("SELECT id, name, email, message, created_at, status FROM contact_messages ORDER BY created_at DESC LIMIT 200").fetchall()
+    return [dict(row) for row in rows]

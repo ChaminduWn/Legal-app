@@ -27,9 +27,9 @@ def get_overview(database: Path) -> dict:
             "sections_verified": count("SELECT COUNT(*) FROM section_reviews WHERE status = 'verified'"),
             "source_files": count("SELECT COUNT(*) FROM document_assets"),
             "relationships": count("SELECT COUNT(*) FROM legal_relationships"),
-            "users": count("SELECT COUNT(*) FROM user_accounts WHERE role = 'user'"),
-            "users_active": count("SELECT COUNT(*) FROM user_accounts WHERE role = 'user' AND status = 'active'"),
-            "users_suspended": count("SELECT COUNT(*) FROM user_accounts WHERE role = 'user' AND status = 'suspended'"),
+            "users": count("SELECT COUNT(*) FROM user_accounts"),
+            "users_active": count("SELECT COUNT(*) FROM user_accounts WHERE status = 'active'"),
+            "users_suspended": count("SELECT COUNT(*) FROM user_accounts WHERE status = 'suspended'"),
             "administrators": count("SELECT COUNT(*) FROM user_accounts WHERE role = 'admin' AND status = 'active'"),
         }
 

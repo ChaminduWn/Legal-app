@@ -1,3 +1,7 @@
+from datetime import date
+import re
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
@@ -21,11 +25,15 @@ from app.schemas import (
     AccountRegistrationRequest,
     AccountLoginRequest,
     AccountAdminUpdate,
+    ProfileUpdate,
 )
 from app.services.auth import (
     COOKIE_NAME, authenticate_account, create_account_session, session_account,
-    update_admin_password,
+    update_admin_password, register_account, update_account_password,
 )
+from app.dependencies import get_current_user
+from app.services.user_features import add_notification, list_notifications, mark_notifications_read, profile_photo_key, read_profile, read_public_author, save_profile, save_profile_photo
+from app.services.storage import store_file
 
 router = APIRouter()
 
@@ -42,6 +50,7 @@ def account_register(request: AccountRegistrationRequest):
             raise HTTPException(status_code=409, detail="That username or email is already registered.") from exc
         raise
     response = JSONResponse(content=jsonable_encoder({"account": account}))
+    add_notification(settings.legal_ai_database, account["id"], "Welcome to Neethi", "Your account is ready. You can update your profile and review service notifications from your account area.")
     response.set_cookie(COOKIE_NAME, create_account_session(account["id"], settings), max_age=settings.admin_session_hours * 3600, httponly=True, samesite="strict", secure=settings.environment == "production", path="/")
     return response
 
@@ -79,6 +88,121 @@ def account_logout():
     response = JSONResponse({"status": "ok"})
     response.delete_cookie(COOKIE_NAME, path="/")
     return response
+
+
+@router.get("/api/auth/profile")
+def account_profile(account: dict = Depends(get_current_user)):
+    return read_profile(get_settings().legal_ai_database, account["id"])
+
+
+@router.get("/api/authors/{username}")
+def public_author_profile(username: str):
+    author = read_public_author(get_settings().legal_ai_database, username)
+    if not author:
+        raise HTTPException(status_code=404, detail="Public author profile not found.")
+    return author
+
+
+@router.post("/api/auth/profile/photo")
+async def upload_profile_photo(photo: UploadFile = File(...), account: dict = Depends(get_current_user)):
+    settings = get_settings()
+    media_types = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
+    suffix = media_types.get(photo.content_type or "")
+    if not suffix:
+        raise HTTPException(status_code=400, detail="Choose a JPG, PNG, or WebP image.")
+    try:
+        with TemporaryDirectory(prefix="neethi-profile-") as temporary:
+            destination = Path(temporary) / f"profile{suffix}"
+            size = 0
+            header = b""
+            with destination.open("wb") as stream:
+                while chunk := await photo.read(1024 * 1024):
+                    if not header:
+                        header = chunk[:12]
+                    size += len(chunk)
+                    if size > 5 * 1024 * 1024:
+                        raise HTTPException(status_code=413, detail="Profile photos must be 5 MB or smaller.")
+                    stream.write(chunk)
+            valid_header = (suffix == ".jpg" and header.startswith(b"\xff\xd8\xff")) or (suffix == ".png" and header.startswith(b"\x89PNG\r\n\x1a\n")) or (suffix == ".webp" and header.startswith(b"RIFF") and header[8:12] == b"WEBP")
+            if not size or not valid_header:
+                raise HTTPException(status_code=400, detail="The uploaded file does not match its image type.")
+            asset = store_file(settings.legal_ai_storage_root, destination)
+            save_profile_photo(settings.legal_ai_database, account["id"], asset["storage_key"])
+            return {"profile_picture": f"/api/profile-photos/{account['id']}"}
+    finally:
+        await photo.close()
+
+
+@router.get("/api/profile-photos/{user_id}")
+def read_profile_photo(user_id: str, request: Request):
+    settings = get_settings()
+    key = profile_photo_key(settings.legal_ai_database, user_id)
+    if not key or not re.fullmatch(r"[0-9a-f]{2}/[0-9a-f]{64}\.(?:jpg|jpeg|png|webp)", key):
+        raise HTTPException(status_code=404, detail="Profile photo not found.")
+    profile = read_profile(settings.legal_ai_database, user_id)
+    caller = session_account(request.cookies.get(COOKIE_NAME), settings)
+    if not profile["public_author"] and (not caller or caller["id"] != user_id):
+        raise HTTPException(status_code=404, detail="Profile photo not found.")
+    root = settings.legal_ai_storage_root.resolve()
+    path = (root / key).resolve()
+    if not path.is_relative_to(root) or not path.is_file():
+        raise HTTPException(status_code=404, detail="Profile photo not found.")
+    media_type = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}[path.suffix.lower()]
+    cache = "public, max-age=3600" if profile["public_author"] else "private, no-store"
+    return FileResponse(path, media_type=media_type, headers={"Cache-Control": cache, "X-Content-Type-Options": "nosniff"})
+
+
+@router.put("/api/auth/profile")
+def update_account_profile(profile: ProfileUpdate, account: dict = Depends(get_current_user)):
+    if profile.birthday and profile.birthday > date.today():
+        raise HTTPException(status_code=400, detail="Birthday cannot be in the future.")
+    picture = profile.profile_picture.strip() if profile.profile_picture else None
+    if picture == f"/api/profile-photos/{account['id']}":
+        pass
+    elif picture and not picture.startswith(("https://", "http://")):
+        raise HTTPException(status_code=400, detail="Profile photo must be an http or https image URL.")
+    links = {}
+    for key in ("linkedin_url", "website_url"):
+        value = getattr(profile, key)
+        if value and not value.startswith("https://"):
+            raise HTTPException(status_code=400, detail="Profile links must use https.")
+        links[key] = value.strip() if value else None
+    values = profile.model_dump()
+    values["profile_picture"] = picture
+    values["birthday"] = profile.birthday.isoformat() if profile.birthday else None
+    values.update(links)
+    try:
+        return save_profile(get_settings().legal_ai_database, account["id"], values)
+    except ValueError as exc:
+        detail = str(exc)
+        status_code = 429 if "change your username again" in detail else 409 if "already in use" in detail else 400
+        raise HTTPException(status_code=status_code, detail=detail) from exc
+    except Exception as exc:
+        if "unique" in str(exc).lower() or "duplicate" in str(exc).lower():
+            raise HTTPException(status_code=409, detail="That username is already in use.") from exc
+        raise
+
+
+@router.post("/api/auth/change-password")
+def change_account_password(request: ChangePasswordRequest, account: dict = Depends(get_current_user)):
+    if request.new_password != request.confirm_password:
+        raise HTTPException(status_code=400, detail="New passwords do not match.")
+    try:
+        update_account_password(get_settings().legal_ai_database, account["id"], request.current_password, request.new_password)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"status": "ok"}
+
+
+@router.get("/api/auth/notifications")
+def account_notifications(account: dict = Depends(get_current_user)):
+    return list_notifications(get_settings().legal_ai_database, account["id"])
+
+
+@router.post("/api/auth/notifications/read")
+def read_account_notifications(account: dict = Depends(get_current_user)):
+    mark_notifications_read(get_settings().legal_ai_database, account["id"])
+    return {"status": "ok"}
 
 @router.post("/api/admin/change-password")
 def admin_change_password(request: ChangePasswordRequest, req: Request):

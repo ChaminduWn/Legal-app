@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { getLegalAnswer, prepareQuestion, searchLegalSources } from "../api/chat.js";
 
-export default function useLegalSearch() {
+export default function useLegalSearch(language = "en") {
   const [question, setQuestion] = useState("");
   const [asOf, setAsOf] = useState("");
   const [busy, setBusy] = useState(false);
@@ -14,7 +14,7 @@ export default function useLegalSearch() {
   async function answer(message) {
     const dateFilter = asOf ? { as_of: asOf } : {};
     const [answerResult, searchResult] = await Promise.all([
-      getLegalAnswer({ message, ...dateFilter }),
+      getLegalAnswer({ message, language, ...dateFilter }),
       searchLegalSources({ query: message, limit: 6, ...dateFilter }),
     ]);
     setResult(answerResult);
@@ -27,7 +27,7 @@ export default function useLegalSearch() {
     setBusy(true); setError(""); setResult(null);
     try {
       const message = question.trim();
-      const prepared = await prepareQuestion({ message, ...(asOf ? { as_of: asOf } : {}) });
+      const prepared = await prepareQuestion({ message, language, ...(asOf ? { as_of: asOf } : {}) });
       if (prepared.follow_up_questions?.length) { setFollowups(prepared.follow_up_questions); return; }
       await answer(message);
     } catch (err) { setError(err.message || "Something went wrong."); }

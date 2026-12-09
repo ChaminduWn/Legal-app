@@ -58,7 +58,7 @@ def legal_chat(request: ChatRequest) -> ChatResponse:
     settings = get_settings()
     sources = search(settings.legal_ai_database, request.message, settings.legal_ai_top_k, request.as_of.isoformat() if request.as_of else None)
     try:
-        return answer_question(request.message, sources, settings, request.as_of.isoformat() if request.as_of else None)
+        return answer_question(request.message, sources, settings, request.as_of.isoformat() if request.as_of else None, request.language)
     except Exception as exc:
         raise HTTPException(
             status_code=502, detail="The grounded answer service is temporarily unavailable."
@@ -73,12 +73,12 @@ def prepare_legal_question(request: PrepareRequest) -> PrepareResponse:
         settings.legal_ai_top_k,
         request.as_of.isoformat() if request.as_of else None,
     )
-    assessment = assess_query(request.message, sources)
+    assessment = assess_query(request.message, sources, request.language)
     return PrepareResponse(
         confidence_state=assessment.confidence_state,
         confidence_reason=assessment.confidence_reason,
         detected_domain=assessment.detected_domain,
-        detected_language=detect_language(request.message),
+        detected_language=request.language or detect_language(request.message),
         follow_up_questions=assessment.follow_up_questions,
         retrieval_mode=retrieval_mode(settings.legal_ai_database),
     )

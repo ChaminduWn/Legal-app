@@ -1,56 +1,58 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import SiteLayout from "../../components/layout/SiteLayout.jsx";
-import { button, primary, panel } from "../../shared/classes.js";
+import { button, primary, panel, field, label } from "../../shared/classes.js";
 import useAuth from "../../hooks/useAuth.js";
+import useLanguage from "../../hooks/useLanguage.jsx";
+import { getJson, postForm, postJson, putJson } from "../../api/client.js";
 
 export default function AccountPage() {
-  const auth = useAuth();
-  const account = auth.account;
-
-  useEffect(() => { auth.loadAccount().catch(() => location.assign("/login")); }, []);
-
+  const auth = useAuth(); const account = auth.account; const { t, language, setLanguage } = useLanguage();
+  const [profile, setProfile] = useState({ display_name: "", username: "", profile_picture: "", birthday: "", bio: "", preferred_language: "en", district: "", phone: "", interests: "", linkedin_url: "", website_url: "", notification_preferences: { account: true, product: false } });
+  const [message, setMessage] = useState(""); const [error, setError] = useState(""); const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState(""); const [passwordError, setPasswordError] = useState(""); const [passwordSaving, setPasswordSaving] = useState(false);
+  useEffect(() => { auth.loadAccount().then(() => getJson("/api/auth/profile")).then(value => setProfile(current => ({ ...current, ...value, display_name: value.display_name || "", username: value.username || "", profile_picture: value.profile_picture || "", birthday: value.birthday || "", bio: value.bio || "", district: value.district || "", phone: value.phone || "", interests: value.interests || "", linkedin_url: value.linkedin_url || "", website_url: value.website_url || "", notification_preferences: value.notification_preferences || { account: true, product: false } }))).catch(() => location.assign("/login")); }, []);
   async function logout() { await auth.signOut(); location.assign("/home"); }
-
-  const rows = account && [
-    ["Name", account.display_name],
-    ["Username", `@${account.username}`],
-    ["Email", account.email],
-    ["Account type", account.role === "admin" ? "Administrator" : "Member"],
-    ["Member since", new Date(account.created_at).toLocaleDateString()],
-  ];
-
-  return (
-    <SiteLayout>
-      <main className="mx-auto max-w-3xl px-5 py-12">
-        <a className="text-sm font-medium text-blue-700 hover:underline" href="/home">Back to the legal guide</a>
-        <section className={`${panel} mt-5`}>
-          <div className="flex items-center gap-4">
-            <span className="grid h-14 w-14 place-items-center rounded-full bg-blue-800 font-serif text-2xl font-bold text-amber-300" aria-hidden="true">
-              {account?.display_name?.[0]?.toUpperCase() || "·"}
-            </span>
-            <div>
-              <h1 className="font-serif text-3xl font-semibold text-slate-950">{account?.display_name || "Your account"}</h1>
-              <p className="text-sm text-slate-500">{account ? `@${account.username}` : "Loading…"}</p>
-            </div>
-          </div>
-
-          {account && (
-            <dl className="mt-8 divide-y divide-slate-200 border-y border-slate-200">
-              {rows.map(([k, v]) => (
-                <div className="flex justify-between gap-4 py-3.5 text-sm" key={k}>
-                  <dt className="text-slate-500">{k}</dt>
-                  <dd className="font-semibold text-slate-900">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-
-          <div className="mt-7 flex flex-wrap gap-3">
-            {account?.role === "admin" && <a className={primary} href="/admin">Open admin dashboard</a>}
-            <button className={button} onClick={logout}>Sign out</button>
-          </div>
-        </section>
-      </main>
-    </SiteLayout>
-  );
+  async function save(event) { event.preventDefault(); setSaving(true); setMessage(""); setError(""); try { const saved = await putJson("/api/auth/profile", { ...profile, birthday: profile.birthday || null, linkedin_url: profile.linkedin_url || null, website_url: profile.website_url || null }); setProfile(current => ({ ...current, ...saved })); if (saved.preferred_language === "en" || saved.preferred_language === "si") setLanguage(saved.preferred_language); setMessage(t("Profile saved.", "පැතිකඩ සුරැකුණි.")); } catch (e) { setError(e.message); } finally { setSaving(false); } }
+  async function changePassword(event) { event.preventDefault(); const formElement = event.currentTarget; setPasswordSaving(true); setPasswordError(""); setPasswordMessage(""); const form = Object.fromEntries(new FormData(formElement)); try { await postJson("/api/auth/change-password", form); formElement.reset(); setPasswordMessage(t("Password changed.", "මුරපදය වෙනස් කරන ලදී.")); } catch (e) { setPasswordError(e.message); } finally { setPasswordSaving(false); } }
+  async function uploadPhoto(event) { const file = event.target.files?.[0]; event.target.value = ""; if (!file) return; setUploadingPhoto(true); setError(""); setMessage(""); const form = new FormData(); form.append("photo", file); try { const result = await postForm("/api/auth/profile/photo", form); update("profile_picture", result.profile_picture); setMessage(t("Photo uploaded. Save your profile to keep the changes.", "ඡායාරූපය උඩුගත කරන ලදී. වෙනස්කම් තහවුරු කිරීමට පැතිකඩ සුරකින්න.")); } catch (e) { setError(e.message); } finally { setUploadingPhoto(false); } }
+  const update = (key, value) => setProfile(current => ({ ...current, [key]: value }));
+  const usernameChangedAt = profile.username_changed_at ? new Date(profile.username_changed_at) : null;
+  const usernameAvailableAt = usernameChangedAt ? new Date(usernameChangedAt.getTime() + 30 * 86400000) : null;
+  return <SiteLayout><main className="mx-auto max-w-3xl px-5 py-12">
+    <a className="text-sm font-medium text-blue-700 hover:underline" href="/home">{t("Back to the legal guide", "නීති මාර්ගෝපදේශය වෙත ආපසු")}</a>
+    <section className={`${panel} mt-5`}>
+      <div className="flex items-center gap-4">
+        {profile.profile_picture ? <img src={profile.profile_picture} alt="" className="h-14 w-14 rounded-full object-cover" onError={e => { e.currentTarget.style.display = "none"; }}/> : <span className="grid h-14 w-14 place-items-center rounded-full bg-blue-800 font-serif text-2xl font-bold text-white" aria-hidden="true">{account?.display_name?.[0]?.toUpperCase() || "·"}</span>}
+        <div><h1 className="font-serif text-3xl font-semibold text-slate-950">{profile.display_name || account?.display_name || t("Your account", "ඔබේ ගිණුම")}</h1><p className="text-sm text-slate-500">{account ? `@${profile.username || account.username}` : t("Loading…", "පූරණය වෙමින්…")}</p></div>
+      </div>
+      {account && <dl className="mt-7 grid gap-3 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-2">{[[t("Email", "විද්‍යුත් තැපෑල"),account.email],[t("Account type", "ගිණුම් වර්ගය"),account.role === "admin" ? t("Administrator", "පරිපාලක") : t("Member", "සාමාජික")],[t("Member since", "සාමාජික වූ දිනය"),new Date(account.created_at).toLocaleDateString(language === "si" ? "si-LK" : "en-US")]].map(([k,v])=><div key={k}><dt className="text-slate-500">{k}</dt><dd className="mt-1 font-semibold text-slate-900">{v}</dd></div>)}</dl>}
+      <form onSubmit={save} className="mt-7 space-y-4 border-t border-slate-200 pt-6">
+        <h2 className="font-serif text-xl font-semibold">{t("Customize your profile", "ඔබේ පැතිකඩ සකසන්න")}</h2>
+        <label className={label}>{t("Display name", "පෙන්වන නම")}<input required minLength="2" maxLength="100" className={field} value={profile.display_name} onChange={e=>update("display_name",e.target.value)}/></label>
+        <label className={label}>{t("Username", "පරිශීලක නාමය")}<input required minLength="3" maxLength="64" pattern="[A-Za-z0-9_.-]+" className={field} value={profile.username} onChange={e=>update("username",e.target.value)}/><span className="mt-1 block text-xs font-normal text-slate-500">{t("You can change your username once every 30 days.", "ඔබට පරිශීලක නාමය දින 30කට වරක් වෙනස් කළ හැකිය.")} {usernameAvailableAt && t("Next change available", "නැවත වෙනස් කළ හැකි දිනය")}: {usernameAvailableAt?.toLocaleDateString(language === "si" ? "si-LK" : "en-US")}</span></label>
+        <label className={label}>{t("Upload profile photo", "පැතිකඩ ඡායාරූපය උඩුගත කරන්න")}<input type="file" accept="image/jpeg,image/png,image/webp" className={field} onChange={uploadPhoto} disabled={uploadingPhoto}/><span className="mt-1 block text-xs font-normal text-slate-500">{uploadingPhoto ? t("Uploading…", "උඩුගත කරමින්…") : t("JPG, PNG, or WebP. Maximum 5 MB. You can also use a public photo URL below.", "JPG, PNG හෝ WebP. උපරිමය 5 MB. නැතිනම් පහතින් පොදු ඡායාරූප සබැඳියක් දෙන්න.")}</span></label>
+        <label className={label}>{t("Or use a photo URL", "හෝ ඡායාරූප සබැඳියක් භාවිත කරන්න")}<input type="url" maxLength="2000" placeholder="https://…" className={field} value={profile.profile_picture.startsWith("/api/profile-photos/") ? "" : profile.profile_picture} onChange={e=>update("profile_picture",e.target.value)}/></label>
+        <label className={label}>{t("Your birthday", "ඔබේ උපන් දිනය")}<input type="date" className={field} value={profile.birthday} onChange={e=>setProfile({...profile,birthday:e.target.value})}/></label>
+        <label className={label}>{t("Bio", "හැඳින්වීම")}<textarea rows="3" maxLength="300" className={field} value={profile.bio} onChange={e=>update("bio",e.target.value)}/><span className="mt-1 block text-xs font-normal text-slate-500">{profile.bio.length}/300</span></label>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={!!profile.public_author} onChange={e=>update("public_author",e.target.checked)}/><span>{t("Show my author profile publicly. Only my photo, display name, username, bio, district and links will be public.", "මගේ ලේඛක පැතිකඩ ප්‍රසිද්ධ කරන්න. මගේ ඡායාරූපය, පෙන්වන නම, පරිශීලක නාමය, හැඳින්වීම, දිස්ත්‍රික්කය සහ සබැඳි පමණක් ප්‍රසිද්ධ වේ.")}</span></label>
+        {profile.public_author && profile.username && <a className="text-sm text-blue-800 underline" href={`/authors/${encodeURIComponent(profile.username)}`} target="_blank" rel="noreferrer">{t("Preview public author profile", "පොදු ලේඛක පැතිකඩ පෙරදසුන")}</a>}
+        <label className={label}>{t("Preferred language", "කැමති භාෂාව")}<select className={field} value={profile.preferred_language} onChange={e=>update("preferred_language",e.target.value)}><option value="en">English</option><option value="si">සිංහල</option><option value="ta">தமிழ்</option></select><span className="mt-1 block text-xs font-normal text-slate-500">{t("The interface currently supports English and Sinhala.", "පද්ධති අතුරුමුහුණත දැනට ඉංග්‍රීසි සහ සිංහල භාෂා සඳහා සහාය දක්වයි.")}</span></label>
+        <label className={label}>{t("District", "දිස්ත්‍රික්කය")}<input maxLength="80" className={field} value={profile.district} onChange={e=>update("district",e.target.value)}/><span className="mt-1 block text-xs font-normal text-slate-500">{t("Optional. Only a district or city name; never enter a street address.", "විකල්පයි. දිස්ත්‍රික්කය හෝ නගරය පමණක් ඇතුළත් කරන්න; ලිපිනයක් ඇතුළත් නොකරන්න.")}</span></label>
+        <label className={label}>{t("Phone number", "දුරකථන අංකය")}<input type="tel" maxLength="30" className={field} value={profile.phone} onChange={e=>update("phone",e.target.value)}/><span className="mt-1 block text-xs font-normal text-slate-500">{t("Private. No phone-based recovery service is configured.", "පුද්ගලිකයි. දුරකථනයෙන් ගිණුම යළි ලබාගැනීමේ සේවාවක් සකසා නැත.")}</span></label>
+        <label className={label}>{t("Areas of interest", "කැමති නීති මාතෘකා")}<input maxLength="500" placeholder={t("For example: employment, housing, family law", "උදාහරණ: රැකියා, නිවාස, පවුල් නීතිය")} className={field} value={profile.interests} onChange={e=>update("interests",e.target.value)}/></label>
+        <label className={label}>{t("LinkedIn profile", "LinkedIn පැතිකඩ")}<input type="url" maxLength="500" placeholder="https://www.linkedin.com/in/…" className={field} value={profile.linkedin_url} onChange={e=>update("linkedin_url",e.target.value)}/></label>
+        <label className={label}>{t("Personal website", "පුද්ගලික වෙබ් අඩවිය")}<input type="url" maxLength="500" placeholder="https://…" className={field} value={profile.website_url} onChange={e=>update("website_url",e.target.value)}/></label>
+        <fieldset className="rounded-lg border border-slate-200 p-4"><legend className="px-1 text-sm font-semibold">{t("Email notification preferences", "විද්‍යුත් තැපැල් දැනුම්දීම්")}</legend><label className="flex items-start gap-2 py-2 text-sm"><input type="checkbox" checked={!!profile.notification_preferences.account} onChange={e=>update("notification_preferences",{...profile.notification_preferences,account:e.target.checked})}/><span>{t("Important account and security notices", "වැදගත් ගිණුම් සහ ආරක්ෂක දැනුම්දීම්")}</span></label><label className="flex items-start gap-2 py-2 text-sm"><input type="checkbox" checked={!!profile.notification_preferences.product} onChange={e=>update("notification_preferences",{...profile.notification_preferences,product:e.target.checked})}/><span>{t("Product and service updates", "නිෂ්පාදන සහ සේවා යාවත්කාලීන")}</span></label><p className="text-xs text-slate-500">{t("Preferences are saved. Email delivery is not configured yet.", "කැමති සැකසුම් සුරැකේ. විද්‍යුත් තැපැල් යැවීමේ සේවාව තවම සකසා නැත.")}</p></fieldset>
+        {message && <p role="status" className="text-sm text-blue-800">{message}</p>}{error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+        <button className={primary} disabled={saving}>{saving ? t("Saving…", "සුරකිමින්…") : t("Save profile", "පැතිකඩ සුරකින්න")}</button>
+      </form>
+      <form onSubmit={changePassword} className="mt-7 space-y-4 border-t border-slate-200 pt-6"><h2 className="font-serif text-xl font-semibold">{t("Change password", "මුරපදය වෙනස් කරන්න")}</h2><label className={label}>{t("Current password", "වත්මන් මුරපදය")}<input type="password" name="current_password" required autoComplete="current-password" className={field}/></label><label className={label}>{t("New password", "නව මුරපදය")}<input type="password" name="new_password" required minLength="8" autoComplete="new-password" className={field}/></label><label className={label}>{t("Confirm new password", "නව මුරපදය තහවුරු කරන්න")}<input type="password" name="confirm_password" required minLength="8" autoComplete="new-password" className={field}/></label>{passwordMessage&&<p role="status" className="text-sm text-blue-800">{passwordMessage}</p>}{passwordError&&<p role="alert" className="text-sm text-red-700">{passwordError}</p>}<button className={button} disabled={passwordSaving}>{passwordSaving?t("Saving…","සුරකිමින්…"):t("Update password","මුරපදය යාවත්කාලීන කරන්න")}</button></form>
+      <div className="mt-7 flex flex-wrap gap-3 border-t border-slate-200 pt-6">
+        <a className={button} href="/notifications">{t("Notifications", "දැනුම්දීම්")}</a>
+        {account?.role === "admin" && <a className={primary} href="/admin">{t("Open admin dashboard", "පරිපාලක පුවරුව විවෘත කරන්න")}</a>}
+        <button className={button} onClick={logout}>{t("Sign out", "ඉවත් වන්න")}</button>
+      </div>
+    </section>
+  </main></SiteLayout>;
 }

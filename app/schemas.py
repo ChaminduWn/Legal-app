@@ -42,6 +42,7 @@ class SearchResponse(BaseModel):
 class ChatRequest(BaseModel):
     message: str = Field(min_length=3, max_length=4000)
     as_of: date | None = None
+    language: Literal["en", "si"] | None = None
 
 
 class LegalReference(BaseModel):
@@ -73,6 +74,7 @@ class ChatResponse(BaseModel):
 class PrepareRequest(BaseModel):
     message: str = Field(min_length=3, max_length=4000)
     as_of: date | None = None
+    language: Literal["en", "si"] | None = None
 
 
 class FollowUpQuestion(BaseModel):
@@ -229,3 +231,56 @@ class AccountLoginRequest(BaseModel):
 class AccountAdminUpdate(BaseModel):
     role: str | None = Field(default=None, pattern="^(user|admin)$")
     status: str | None = Field(default=None, pattern="^(active|suspended)$")
+
+
+class ProfileUpdate(BaseModel):
+    display_name: str = Field(min_length=2, max_length=100)
+    username: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
+    profile_picture: str | None = Field(default=None, max_length=2000)
+    birthday: date | None = None
+    bio: str = Field(default="", max_length=300)
+    preferred_language: Literal["en", "si", "ta"] = "en"
+    district: str = Field(default="", max_length=80)
+    phone: str = Field(default="", max_length=30)
+    interests: str = Field(default="", max_length=500)
+    linkedin_url: str | None = Field(default=None, max_length=500)
+    website_url: str | None = Field(default=None, max_length=500)
+    public_author: bool = False
+    notification_preferences: dict[str, bool] = Field(default_factory=dict)
+
+
+class ContactMessageRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    email: str = Field(min_length=3, max_length=254)
+    message: str = Field(min_length=5, max_length=5000)
+
+
+class ContentPostCreate(BaseModel):
+    kind: Literal["blog", "news", "advertisement"]
+    category: str = Field(min_length=2, max_length=80)
+    heading: str = Field(min_length=3, max_length=180)
+    subheading: str | None = Field(default=None, max_length=240)
+    excerpt: str = Field(default="", max_length=500)
+    body: str = Field(min_length=20, max_length=50000)
+    video_url: str | None = Field(default=None, max_length=2000)
+    external_url: str | None = Field(default=None, max_length=2000)
+
+
+class ContentPostUpdate(BaseModel):
+    category: str = Field(min_length=2, max_length=80)
+    heading: str = Field(min_length=3, max_length=180)
+    subheading: str | None = Field(default=None, max_length=240)
+    excerpt: str = Field(default="", max_length=500)
+    body: str = Field(min_length=20, max_length=50000)
+    video_url: str | None = Field(default=None, max_length=2000)
+    external_url: str | None = Field(default=None, max_length=2000)
+    status: Literal["pending", "published", "rejected"] | None = None
+
+
+class PostCommentCreate(BaseModel):
+    body: str = Field(min_length=2, max_length=2000)
+
+
+class SupportPageUpdate(BaseModel):
+    en: dict[str, str]
+    si: dict[str, str]

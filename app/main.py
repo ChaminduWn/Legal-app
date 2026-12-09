@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import get_settings
-from app.routers import admin, auth, chat, frontend, site
+from app.routers import admin, auth, chat, content, frontend, site
 from app.rag.store import initialize
 from app.services.admin import initialize_admin
 from app.services.auth import COOKIE_NAME, session_account
@@ -48,5 +48,5 @@ async def protect_admin(request: Request, call_next):
     return response
 
 
-for route_module in (auth, chat, admin, site, frontend):
+for route_module in (auth, chat, admin, content, site, frontend):
     app.include_router(route_module.router)

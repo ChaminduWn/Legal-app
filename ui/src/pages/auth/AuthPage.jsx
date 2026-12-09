@@ -2,9 +2,11 @@ import { useState } from "react";
 import SiteLayout from "../../components/layout/SiteLayout.jsx";
 import { primary, field, label } from "../../shared/classes.js";
 import useAuth from "../../hooks/useAuth.js";
+import useLanguage from "../../hooks/useLanguage.jsx";
 
 export default function AuthPage({ adminOnly = false, initialMode = "signin" }) {
   const auth = useAuth();
+  const { t } = useLanguage();
   const [mode, setMode] = useState(initialMode);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(new URLSearchParams(location.search).has("error") ? "Sign-in details were not recognized." : "");
@@ -35,7 +37,7 @@ export default function AuthPage({ adminOnly = false, initialMode = "signin" }) 
       aria-pressed={mode === value}
       className={`rounded-md py-2 text-sm font-semibold transition-colors ${mode === value ? "bg-white text-slate-950 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
     >
-      {text}
+      {t(text, text === "Sign in" ? "පුරනය වන්න" : "ගිණුමක් සාදන්න")}
     </button>
   );
 
@@ -55,16 +57,16 @@ export default function AuthPage({ adminOnly = false, initialMode = "signin" }) 
         </aside>
 
         <section className="rounded-lg border border-slate-200 bg-white p-7 sm:p-10 md:rounded-l-none">
-          <p className="text-sm font-medium text-blue-700">{adminOnly ? "Administrator sign in" : "Your Neethi account"}</p>
-          <h1 className="mt-1 font-serif text-3xl font-semibold text-slate-950">{mode === "signin" ? "Welcome back" : "Create your account"}</h1>
+        <p className="text-sm font-medium text-blue-700">{adminOnly ? t("Administrator sign in", "පරිපාලක පුරනය") : t("Your Neethi account", "ඔබේ නීති ගිණුම")}</p>
+        <h1 className="mt-1 font-serif text-3xl font-semibold text-slate-950">{mode === "signin" ? t("Welcome back", "නැවත සාදරයෙන් පිළිගනිමු") : t("Create your account", "ඔබේ ගිණුම සාදන්න")}</h1>
           <p className="mt-2 text-slate-600">
             {adminOnly ? "Sign in to import, review, and publish legal sources." : "Administrators use this same screen to reach the review dashboard."}
           </p>
 
           {!adminOnly && (
             <div className="mt-6 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
-              {tab("signin", "Sign in")}
-              {tab("signup", "Create account")}
+            {tab("signin", "Sign in")}
+            {tab("signup", "Create account")}
             </div>
           )}
 
@@ -73,27 +75,27 @@ export default function AuthPage({ adminOnly = false, initialMode = "signin" }) 
           <form onSubmit={submit} className="mt-6 space-y-4">
             {mode === "signup" && !adminOnly && (
               <>
-                <label className={label}>Your name<input name="display_name" required minLength="2" maxLength="100" autoComplete="name" className={field} /></label>
+                <label className={label}>{t("Your name", "ඔබේ නම")}<input name="display_name" required minLength="2" maxLength="100" autoComplete="name" className={field} /></label>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <label className={label}>Username<input name="username" required maxLength="64" autoComplete="username" className={field} /></label>
-                  <label className={label}>Email address<input name="email" type="email" required maxLength="254" autoComplete="email" className={field} /></label>
+                  <label className={label}>{t("Username", "පරිශීලක නාමය")}<input name="username" required maxLength="64" autoComplete="username" className={field} /></label>
+                  <label className={label}>{t("Email address", "විද්‍යුත් තැපැල් ලිපිනය")}<input name="email" type="email" required maxLength="254" autoComplete="email" className={field} /></label>
                 </div>
               </>
             )}
             {mode === "signin" && (
-              <label className={label}>Username or email<input name="identifier" required autoComplete="username" className={field} /></label>
+              <label className={label}>{t("Username or email", "පරිශීලක නාමය හෝ විද්‍යුත් තැපෑල")}<input name="identifier" required autoComplete="username" className={field} /></label>
             )}
             <label className={label}>
-              Password
+              {t("Password", "මුරපදය")}
               <input name="password" type="password" required minLength="8" autoComplete={mode === "signin" ? "current-password" : "new-password"} className={field} />
-              <span className="mt-1 block text-xs font-normal text-slate-500">At least 8 characters.</span>
+              <span className="mt-1 block text-xs font-normal text-slate-500">{t("At least 8 characters.", "අවම වශයෙන් අක්ෂර 8ක්.")}</span>
             </label>
             <button className={`${primary} h-11 w-full`} disabled={busy}>
-              {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
+              {busy ? t("Please wait…", "කරුණාකර රැඳී සිටින්න…") : mode === "signin" ? t("Sign in", "පුරනය වන්න") : t("Create account", "ගිණුමක් සාදන්න")}
             </button>
           </form>
 
-          <a href="/home" className="mt-6 block text-center text-sm font-medium text-blue-700 hover:underline">Back to the legal guide</a>
+          <a href="/home" className="mt-6 block text-center text-sm font-medium text-blue-700 hover:underline">{t("Back to the legal guide", "නීති මාර්ගෝපදේශය වෙත ආපසු")}</a>
         </section>
       </main>
     </SiteLayout>

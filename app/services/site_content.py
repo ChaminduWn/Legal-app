@@ -1,7 +1,7 @@
 import json
 from datetime import UTC, datetime
 from pathlib import Path
-from app.db import connect, is_postgres
+from app.db import connect
 
 DEFAULT_SITE_CONTENT = {
     "en": {
@@ -39,6 +39,12 @@ DEFAULT_SITE_CONTENT = {
         "emergencyText": "Contact the appropriate local emergency service or public authority directly.",
         "footerDisclaimer": "General legal information, not legal advice.",
         "footerSources": "Based on supplied Sri Lankan legislation · English and Sinhala",
+        "contactTitle": "Contact Neethi",
+        "contactIntro": "Questions about the service or need help using it? Send our team a message.",
+        "contactEmail": "support@example.com",
+        "contactPhone": "",
+        "contactAddress": "Sri Lanka",
+        "contactHours": "We aim to reply within two working days.",
     },
     "si": {
         "appName": "නීති",
@@ -75,13 +81,17 @@ DEFAULT_SITE_CONTENT = {
         "emergencyText": "කරුණාකර ප්‍රාදේශීය හදිසි සේවා හෝ පොලිස් ස්ථානය සෘජුවම අමතන්න.",
         "footerDisclaimer": "සාමාන්‍ය නීති තොරතුරු පමණි, නීති උපදෙසක් නොවේ.",
         "footerSources": "සපයන ලද ශ්‍රී ලංකා නීති මත පදනම් වේ · ඉංග්‍රීසි සහ සිංහල",
+        "contactTitle": "නීති අමතන්න",
+        "contactIntro": "සේවාව පිළිබඳ ප්‍රශ්නයක් හෝ භාවිතයට සහාය අවශ්‍යද? අපට පණිවිඩයක් එවන්න.",
+        "contactEmail": "support@example.com",
+        "contactPhone": "",
+        "contactAddress": "ශ්‍රී ලංකාව",
+        "contactHours": "වැඩ කරන දින දෙකක් ඇතුළත පිළිතුරු දීමට අපි උත්සාහ කරමු.",
     },
 }
 
 
 def initialize_site_content(connection) -> None:
-    if is_postgres(connection):
-        return
     connection.execute(
         """
         CREATE TABLE IF NOT EXISTS site_content (
@@ -91,6 +101,16 @@ def initialize_site_content(connection) -> None:
         )
         """
     )
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS contact_messages (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            email TEXT NOT NULL,
+            message TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'new'
+        )
+    """)
     row = connection.execute("SELECT 1 FROM site_content WHERE id = 'active'").fetchone()
     if not row:
         now = datetime.now(UTC).isoformat()

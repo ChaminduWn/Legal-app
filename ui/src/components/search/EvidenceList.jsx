@@ -1,9 +1,12 @@
+import useLanguage from "../../hooks/useLanguage.jsx";
+
 export default function EvidenceList({ sources }) {
+  const { t } = useLanguage();
   if (!sources.length) return null;
   return (
     <details className="mt-8 rounded-lg border border-slate-200 bg-slate-50">
       <summary className="cursor-pointer px-4 py-3 font-semibold text-slate-900">
-        Source passages used <span className="ml-1 font-normal text-slate-500">({sources.length})</span>
+        {t("Source passages used", "භාවිත කළ මූලාශ්‍ර ඡේද")} <span className="ml-1 font-normal text-slate-500">({sources.length})</span>
       </summary>
       <div className="divide-y divide-slate-200 border-t border-slate-200">
         {sources.map((source, index) => (
@@ -11,7 +14,7 @@ export default function EvidenceList({ sources }) {
             <p className="text-sm font-semibold text-slate-900">
               {source.law}
               <span className="font-normal text-slate-500">
-                {" "}· Section {source.section} · page {source.page_start}
+                {" "}· {t("Section", "වගන්තිය")} {source.section} · {t("page", "පිටුව")} {source.page_start}
                 {source.page_end !== source.page_start ? `–${source.page_end}` : ""}
               </span>
             </p>
