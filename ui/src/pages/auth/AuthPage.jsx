@@ -1,25 +1,35 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import SiteLayout from "../../components/layout/SiteLayout.jsx";
 import { primary, field, label } from "../../shared/classes.js";
 import useAuth from "../../hooks/useAuth.js";
 import useLanguage from "../../hooks/useLanguage.jsx";
 import LawGavel from "./LawGavel.jsx";
-import signinImg from "../../images/auth-signin.jpg";
-import signupImg from "../../images/auth-signup.jpg";
+import { showToast } from "../../components/ToastHost.jsx";
+import signinImg from "../../images/auth-signin.webp";
+import signupImg from "../../images/auth-signup.webp";
 
 export default function AuthPage({ adminOnly = false, initialMode = "signin" }) {
   const auth = useAuth();
   const { t } = useLanguage();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [mode, setMode] = useState(initialMode);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(new URLSearchParams(location.search).has("error") ? "Sign-in details were not recognized." : "");
   const LEFT_VISUAL = "image";
 
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (!params.has("error")) return;
+    showToast("Sign-in failed. Check your username/email and password.", "error");
+    params.delete("error");
+    navigate(`${location.pathname}${params.toString() ? `?${params}` : ""}`, { replace: true });
+  }, [location.pathname, location.search, navigate]);
 
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
-    setError("");
+    const submittedMode = mode;
     const f = new FormData(e.currentTarget);
     const displayName = f.get("display_name")?.toString().trim() || null;
     const payload = mode === "signin"
@@ -28,9 +38,11 @@ export default function AuthPage({ adminOnly = false, initialMode = "signin" }) 
     try {
       const data = mode === "signup" ? await auth.register(payload) : await auth.signIn(payload, adminOnly);
       if (adminOnly && data.account.role !== "admin") throw Error("Administrator access is required.");
-      location.assign(adminOnly ? "/admin/documents" : data.account.role === "admin" ? "/admin" : "/account");
-    } catch (err) {
-      setError(err.message);
+      const name = data.account.display_name?.trim() || data.account.username || (submittedMode === "signin" ? payload.identifier : "there");
+      showToast(submittedMode === "signup" ? `Welcome to Neethi, ${name}!` : `Welcome back, ${name}!`);
+      navigate(adminOnly ? "/admin/documents" : data.account.role === "admin" ? "/admin" : "/account", { replace: true });
+    } catch {
+      showToast(submittedMode === "signup" ? "Could not create your account. Check your details and try again." : "Sign-in failed. Check your details and try again.", "error");
     } finally {
       setBusy(false);
     }
@@ -44,7 +56,8 @@ export default function AuthPage({ adminOnly = false, initialMode = "signin" }) 
   const tab = (value, text) => (
     <button
       type="button"
-      onClick={() => { setMode(value); setError(""); }}
+      onClick={() => setMode(value)}
+      disabled={busy}
       aria-pressed={mode === value}
       className={`rounded-md py-2 text-sm font-semibold transition-colors ${mode === value ? "bg-white text-slate-950 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
     >
@@ -63,6 +76,9 @@ export default function AuthPage({ adminOnly = false, initialMode = "signin" }) 
                 src={IMAGES[mode]}
                 alt=""
                 className="absolute inset-0 h-full w-full object-cover"
+                loading="lazy"
+                decoding="async"
+                fetchPriority="low"
               />
               {/* dark gradient so the text stays readable */}
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/60 to-slate-950/20" />
@@ -97,9 +113,7 @@ export default function AuthPage({ adminOnly = false, initialMode = "signin" }) 
             </div>
           )}
 
-          {error && <p role="alert" className="mt-5 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-
-          <form onSubmit={submit} className="mt-6 space-y-4">
+          <form noValidate onSubmit={submit} className="mt-6 space-y-4">
             {mode === "signup" && !adminOnly && (
               <>
                 <label className={`${label} hidden`}>{t("Your name", "ඔබේ නම")}<input name="display_name" maxLength="100" autoComplete="name" className={field} /></label>

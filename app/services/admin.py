@@ -96,7 +96,6 @@ def initialize_admin(database: Path, settings=None) -> None:
 
 
 def list_documents(database: Path) -> list[DocumentSummary]:
-    initialize_admin(database)
     with connect(database) as connection:
         rows = connection.execute(
             """
@@ -159,7 +158,6 @@ def list_documents(database: Path) -> list[DocumentSummary]:
 
 
 def document_sections(database: Path, source_file: str) -> list[AdminSection]:
-    initialize_admin(database)
     with connect(database) as connection:
         rows = connection.execute(
             """
@@ -349,17 +347,21 @@ def approve_document(database: Path, source_file: str, *, extraction_complete: b
 
 
 def relationships(database: Path, source_file: str) -> list[LegalRelationship]:
-    initialize_admin(database)
     with connect(database) as connection:
         rows = connection.execute("SELECT * FROM legal_relationships WHERE source_file=?", (source_file,)).fetchall()
     return [LegalRelationship.model_validate(dict(row)) for row in rows]
 
 
 def audit_events(database: Path, source_file: str) -> list[AuditEvent]:
-    initialize_admin(database)
     with connect(database) as connection:
         rows = connection.execute("SELECT id,action,actor,details,created_at FROM audit_log WHERE source_file=? ORDER BY id DESC", (source_file,)).fetchall()
-    return [AuditEvent.model_validate(dict(row)) for row in rows]
+    events = []
+    for row in rows:
+        data = dict(row)
+        if isinstance(data.get("created_at"), (datetime, date)):
+            data["created_at"] = data["created_at"].isoformat()
+        events.append(AuditEvent.model_validate(data))
+    return events
 
 
 def _audit(connection, source_file: str, action: str, details: str) -> None:
