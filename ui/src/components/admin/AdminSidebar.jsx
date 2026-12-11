@@ -3,6 +3,7 @@ import { Link, NavLink } from "react-router-dom";
 import useAuth from "../../hooks/useAuth.js";
 import useLanguage from "../../hooks/useLanguage.jsx";
 import useProfileSummary from "../../hooks/useProfileSummary.js";
+import Brand from "../layout/Brand.jsx";
 
 const icon = (d) => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
@@ -15,13 +16,19 @@ const NAV = [
   { to: "/admin/site-content", en: "Site management", si: "අඩවි කළමනාකරණය", d: "M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9S14.500 18.300 12 21c-2.500-2.700-3.800-5.700-3.800-9S9.500 5.700 12 3" },
 ];
 
+// Desktop rail (dark blue sidebar): blue-only accents.
 const rail = ({ isActive }) =>
-  `group flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors ${
-    isActive ? "bg-white/12 text-white shadow-[inset_3px_0_0_#fbbf24]" : "text-blue-200 hover:bg-white/8 hover:text-white"
+  `group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${isActive
+    ? "bg-blue-500/20 text-white shadow-[inset_3px_0_0_#60a5fa]"
+    : "text-blue-100/80 hover:bg-white/10 hover:text-white hover:shadow-[inset_3px_0_0_rgba(96,165,250,0.6)]"
   }`;
 
+// Mobile pills: blue only.
 const pill = ({ isActive }) =>
-  `whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium ${isActive ? "bg-blue-800 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`;
+  `whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors ${isActive
+    ? "bg-blue-700 text-white"
+    : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-blue-50 hover:text-blue-800 hover:ring-blue-300"
+  }`;
 
 // Navigation list: vertical rail on desktop, scrolling pills on mobile.
 export default function AdminSidebar({ vertical = false }) {
@@ -40,8 +47,8 @@ export default function AdminSidebar({ vertical = false }) {
 function AccountAvatar({ account, profilePicture }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [profilePicture]);
-  if (profilePicture && !failed) return <img src={profilePicture} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" onError={() => setFailed(true)}/>;
-  return <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-amber-400 text-sm font-bold text-slate-950" aria-hidden="true">{account?.display_name?.trim()?.[0]?.toUpperCase() || "·"}</span>;
+  if (profilePicture && !failed) return <img src={profilePicture} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover ring-2 ring-blue-400/40" onError={() => setFailed(true)} />;
+  return <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-blue-500 text-sm font-bold text-white" aria-hidden="true">{account?.display_name?.trim()?.[0]?.toUpperCase() || "·"}</span>;
 }
 
 export function AdminShell({ children, actions }) {
@@ -52,26 +59,20 @@ export function AdminShell({ children, actions }) {
 
   return (
     <div className="min-h-screen bg-slate-50 lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-screen flex-col bg-[#151b54] px-4 py-6 text-white lg:flex">
-        <Link to="/admin" className="flex items-center gap-3 px-2">
-          <span className="grid h-10 w-10 place-items-center rounded-lg bg-white font-serif text-lg font-bold text-blue-800" aria-hidden="true">නී</span>
-          <span className="leading-tight">
-            <span className="block font-serif text-base font-semibold">{t("Legal Guide", "නීති මාර්ගෝපදේශය")}</span>
-            <span className="block text-xs text-blue-300">{t("Administration", "පරිපාලනය")}</span>
-          </span>
-        </Link>
+      <aside className="sticky top-0 hidden h-screen flex-col bg-gradient-to-b from-blue-900 via-blue-950 to-slate-950 px-4 py-6 text-blue-50 shadow-[4px_0_24px_rgba(15,23,80,0.25)] lg:flex">
+        <Brand dark to="/admin" subtitle={t("Administration", "පරිපාලනය")} />
 
         <AdminSidebar vertical />
 
         <div className="mt-auto space-y-1 border-t border-white/10 pt-4">
-          <Link to="/home" className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm text-blue-200 hover:bg-white/8 hover:text-white">
+          <Link to="/home" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-blue-100/80 transition-colors hover:bg-white/10 hover:text-white">
             {icon("M15 18l-6-6 6-6")}<span>{t("Back to public site", "මහජන අඩවියට")}</span>
           </Link>
-          <Link to="/account" className="flex items-center gap-3 rounded-md px-3 py-2.5 hover:bg-white/8">
-            <AccountAvatar account={account} profilePicture={profilePicture}/>
+          <Link to="/account" className="flex items-center gap-3 rounded-lg bg-white/5 px-3 py-2.5 ring-1 ring-white/10 transition-colors hover:bg-white/10">
+            <AccountAvatar account={account} profilePicture={profilePicture} />
             <span className="min-w-0 leading-tight">
-              <span className="block truncate text-sm font-semibold">{account?.display_name || "…"}</span>
-              <span className="block truncate text-xs text-blue-300">{account?.email}</span>
+              <span className="block truncate text-sm font-semibold text-white">{account?.display_name || "…"}</span>
+              <span className="block truncate text-xs text-blue-200/70">{account?.email}</span>
             </span>
           </Link>
         </div>
@@ -79,10 +80,7 @@ export function AdminShell({ children, actions }) {
 
       <div className="min-w-0">
         <header className="sticky top-0 z-30 flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/90 px-5 py-2 backdrop-blur lg:px-10">
-          <Link to="/admin" className="flex items-center gap-2 lg:hidden">
-            <span className="grid h-8 w-8 place-items-center rounded-md bg-blue-800 font-serif font-bold text-white" aria-hidden="true">නී</span>
-            <span className="font-serif font-semibold text-slate-950">{t("Administration", "පරිපාලනය")}</span>
-          </Link>
+          <div className="lg:hidden"><Brand to="/admin" subtitle={t("Administration", "පරිපාලනය")} /></div>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             {actions}
             <button type="button" onClick={() => setLanguage(language === "en" ? "si" : "en")} className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-blue-800 hover:bg-blue-50">{language === "en" ? "සිංහල" : "English"}</button>

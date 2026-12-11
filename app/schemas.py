@@ -218,7 +218,7 @@ class ChangePasswordRequest(BaseModel):
 
 
 class AccountRegistrationRequest(BaseModel):
-    display_name: str = Field(min_length=2, max_length=100)
+    display_name: str | None = Field(default=None, max_length=100)
     username: str = Field(min_length=1, max_length=64)
     email: str = Field(min_length=3, max_length=254)
     password: str = Field(min_length=8, max_length=200)
@@ -239,7 +239,7 @@ class AiAnswerSettingUpdate(BaseModel):
 
 
 class ProfileUpdate(BaseModel):
-    display_name: str = Field(min_length=2, max_length=100)
+    display_name: str | None = Field(default=None, max_length=100)
     username: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
     profile_picture: str | None = Field(default=None, max_length=2000)
     birthday: date | None = None

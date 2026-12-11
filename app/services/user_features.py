@@ -5,6 +5,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from app.db import connect
+from app.services.auth import resolve_display_name
 
 
 def initialize_user_features(connection) -> None:
@@ -94,8 +95,9 @@ def save_profile(database: Path, user_id: str, values: dict) -> dict:
                 if datetime.now(UTC) < available:
                     raise ValueError(f"You can change your username again on {available.date().isoformat()}.")
             username_changed_at = now
+        display_name = resolve_display_name(values.get("display_name"), username)
         conn.execute("UPDATE user_accounts SET username = ?, display_name = ?, username_changed_at = ?, updated_at = ? WHERE id = ?",
-                     (username, values["display_name"].strip(), username_changed_at, now, user_id))
+                     (username, display_name, username_changed_at, now, user_id))
         conn.execute("""
             INSERT INTO user_profiles(user_id, profile_picture, birthday, updated_at, bio, preferred_language, district, phone, interests, linkedin_url, website_url, public_author, notification_preferences)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)

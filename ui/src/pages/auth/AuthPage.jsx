@@ -4,6 +4,8 @@ import { primary, field, label } from "../../shared/classes.js";
 import useAuth from "../../hooks/useAuth.js";
 import useLanguage from "../../hooks/useLanguage.jsx";
 import LawGavel from "./LawGavel.jsx";
+import signinImg from "../../images/auth-signin.jpg";
+import signupImg from "../../images/auth-signup.jpg";
 
 export default function AuthPage({ adminOnly = false, initialMode = "signin" }) {
   const auth = useAuth();
@@ -11,15 +13,18 @@ export default function AuthPage({ adminOnly = false, initialMode = "signin" }) 
   const [mode, setMode] = useState(initialMode);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(new URLSearchParams(location.search).has("error") ? "Sign-in details were not recognized." : "");
+  const LEFT_VISUAL = "image";
+
 
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
     setError("");
     const f = new FormData(e.currentTarget);
+    const displayName = f.get("display_name")?.toString().trim() || null;
     const payload = mode === "signin"
       ? { identifier: f.get("identifier"), password: f.get("password") }
-      : { display_name: f.get("display_name"), username: f.get("username"), email: f.get("email"), password: f.get("password") };
+      : { display_name: displayName, username: f.get("username"), email: f.get("email"), password: f.get("password") };
     try {
       const data = mode === "signup" ? await auth.register(payload) : await auth.signIn(payload, adminOnly);
       if (adminOnly && data.account.role !== "admin") throw Error("Administrator access is required.");
@@ -30,6 +35,11 @@ export default function AuthPage({ adminOnly = false, initialMode = "signin" }) 
       setBusy(false);
     }
   }
+
+  const IMAGES = {
+    signin: signinImg,
+    signup: signupImg,
+  };
 
   const tab = (value, text) => (
     <button
@@ -45,11 +55,25 @@ export default function AuthPage({ adminOnly = false, initialMode = "signin" }) 
   return (
     <SiteLayout>
       <main className="mx-auto grid max-w-5xl gap-0 px-5 py-10 md:grid-cols-[2fr_3fr] md:py-16">
-        <aside className="hidden rounded-l-lg bg-slate-950 p-10 text-white md:flex md:flex-col md:justify-between">
-          <div className="flex flex-1 items-center">
-            <LawGavel />
+        <aside className="relative hidden overflow-hidden rounded-l-lg bg-slate-950 p-10 text-white md:flex md:flex-col md:justify-between">
+          {LEFT_VISUAL === "image" && (
+            <>
+              <img
+                key={mode}
+                src={IMAGES[mode]}
+                alt=""
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+              {/* dark gradient so the text stays readable */}
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/60 to-slate-950/20" />
+            </>
+          )}
+
+          <div className="relative flex flex-1 items-center">
+            {LEFT_VISUAL === "gavel" && <LawGavel />}
           </div>
-          <div>
+
+          <div className="relative">
             <p className="font-serif text-2xl leading-snug">
               {adminOnly ? "Check the original. Verify the passage. Publish with care." : "Know what the law says before you decide what to do."}
             </p>
@@ -78,7 +102,7 @@ export default function AuthPage({ adminOnly = false, initialMode = "signin" }) 
           <form onSubmit={submit} className="mt-6 space-y-4">
             {mode === "signup" && !adminOnly && (
               <>
-                {/* <label className={label}>{t("Your name", "ඔබේ නම")}<input name="display_name" required minLength="2" maxLength="100" autoComplete="name" className={field} /></label>  */}
+                <label className={`${label} hidden`}>{t("Your name", "ඔබේ නම")}<input name="display_name" maxLength="100" autoComplete="name" className={field} /></label>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className={label}>{t("Username", "පරිශීලක නාමය")}<input name="username" required maxLength="64" autoComplete="username" className={field} /></label>
                   <label className={label}>{t("Email address", "විද්‍යුත් තැපැල් ලිපිනය")}<input name="email" type="email" required maxLength="254" autoComplete="email" className={field} /></label>

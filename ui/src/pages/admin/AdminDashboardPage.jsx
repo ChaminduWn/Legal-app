@@ -4,6 +4,7 @@ import BackupControls from "../../components/admin/BackupPanel.jsx";
 import { primary } from "../../shared/classes.js";
 import { getAdminAiAnswers, getAdminOverview, setAdminAiAnswers } from "../../api/admin.js";
 import useLanguage from "../../hooks/useLanguage.jsx";
+import { showToast } from "../../components/ToastHost.jsx";
 
 const TICKS = 50;
 const surface = "rounded-xl border border-slate-200 bg-white";
@@ -65,8 +66,8 @@ export default function AdminDashboardPage() {
   }
   async function toggleAiAnswers() {
     setAiSaving(true); setAiError("");
-    try { const setting = await setAdminAiAnswers(!aiEnabled); setAiEnabled(setting.enabled); }
-    catch (e) { setAiError(e.message || t("Could not update AI answer setting.")); }
+    try { const setting = await setAdminAiAnswers(!aiEnabled); setAiEnabled(setting.enabled); showToast(setting.enabled ? t("AI answers enabled.") : t("AI answers disabled.")); }
+    catch (e) { setAiError(e.message || t("Could not update AI answer setting.")); showToast(e.message || t("Could not update AI answer setting."), "error"); }
     finally { setAiSaving(false); }
   }
   useEffect(() => { load(); loadAiSetting(); }, []);

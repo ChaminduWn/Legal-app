@@ -152,14 +152,22 @@ def initialize_user_accounts(connection, settings: Settings) -> None:
         ON CONFLICT(username) DO NOTHING
     """, (str(uuid.uuid4()), username, "Administrator", f"{username}@local.invalid", password_hash, salt, now, now))
 
-def register_account(database: Path, display_name: str, username: str, email: str, password: str) -> dict:
-    display_name = display_name.strip()
+def resolve_display_name(display_name: str | None, username: str) -> str:
+    """Use the provided display name, falling back to the account username when omitted."""
+    cleaned = (display_name or "").strip()
+    if not cleaned or cleaned == username:
+        return username
+    if len(cleaned) < 2 or len(cleaned) > 100:
+        raise ValueError("Enter a name between 2 and 100 characters.")
+    return cleaned
+
+
+def register_account(database: Path, display_name: str | None, username: str, email: str, password: str) -> dict:
     username = username.strip().lower()
     email = email.strip().lower()
-    if len(display_name) < 2 or len(display_name) > 100:
-        raise ValueError("Enter a name between 2 and 100 characters.")
     if not username or len(username) > 64 or not username.replace(".", "").replace("_", "").replace("-", "").isalnum():
         raise ValueError("Use 1–64 letters or numbers; dots, underscores, and hyphens are also allowed.")
+    display_name = resolve_display_name(display_name, username)
     if len(email) > 254 or "@" not in email or email.startswith("@") or email.endswith("@"):
         raise ValueError("Enter a valid email address.")
     if len(password) < 8:

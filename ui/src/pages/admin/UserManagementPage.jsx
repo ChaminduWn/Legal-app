@@ -3,7 +3,8 @@ import { AdminShell } from "../../components/admin/AdminSidebar.jsx";
 import ReviewTable from "../../components/admin/ReviewTable.jsx";
 import { getAdminOverview, getAdminUsers, updateAdminUser, deleteAdminUser } from "../../api/admin.js";
 import useLanguage from "../../hooks/useLanguage.jsx";
-import { button, field, panel } from "../../shared/classes.js";
+import { field, panel } from "../../shared/classes.js";
+import { showToast } from "../../components/ToastHost.jsx";
 
 const card = "rounded-xl border border-slate-200 bg-white p-5";
 
@@ -36,8 +37,10 @@ export default function UserManagementPage() {
     try {
       await updateAdminUser(id, changes);
       await load();
+      showToast(changes.status ? t(changes.status === "suspended" ? "Account suspended." : "Account restored.") : t("Account role updated."));
     } catch (e) {
       setError(e.message || t("Could not update account."));
+      showToast(e.message || t("Could not update account."), "error");
     }
   }
 
@@ -46,8 +49,10 @@ export default function UserManagementPage() {
     try {
       await deleteAdminUser(user.id);
       await load();
+      showToast(t("Account deleted."));
     } catch (e) {
       setError(e.message || t("Could not delete account."));
+      showToast(e.message || t("Could not delete account."), "error");
     }
   }
 
@@ -59,7 +64,7 @@ export default function UserManagementPage() {
   }, [users, query]);
 
   return (
-    <AdminShell actions={<button className={button} onClick={load} disabled={loading}>{loading ? t("Loading…", "පූරණය වෙමින්…") : t("Refresh", "යාවත්කාලීන කරන්න")}</button>}>
+    <AdminShell actions={<button className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-blue-800 transition-colors hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50" onClick={load} disabled={loading}>{loading ? t("Loading…", "පූරණය වෙමින්…") : t("Refresh", "යාවත්කාලීන කරන්න")}</button>}>
       <h1 className="font-serif text-4xl font-bold tracking-tight text-slate-950">{t("User management", "පරිශීලක කළමනාකරණය")}</h1>
       <p className="mt-2 max-w-xl text-slate-600">{t("Search accounts, review status, and manage access.", "ගිණුම් සොයන්න, තත්ත්වය බලන්න සහ ප්‍රවේශය කළමනාකරණය කරන්න.")}</p>
 

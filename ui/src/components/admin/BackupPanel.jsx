@@ -1,5 +1,6 @@
 import { downloadDatabaseBackup, restoreDatabaseBackup } from "../../api/admin.js";
 import { useRef, useState } from "react";
+import { showToast } from "../ToastHost.jsx";
 
 const button = "rounded-md px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:opacity-50";
 
@@ -20,7 +21,8 @@ export default function BackupControls() {
       link.click();
       URL.revokeObjectURL(url);
       setMessage("Backup downloaded. Keep a copy somewhere separate from this server.");
-    } catch (e) { setError(true); setMessage(e.message); }
+      showToast("Backup downloaded.");
+    } catch (e) { setError(true); setMessage(e.message); showToast(e.message, "error"); }
     finally { setBusy(false); }
   }
 
@@ -33,8 +35,9 @@ export default function BackupControls() {
     try {
       const result = await restoreDatabaseBackup(file);
       setMessage(`Restore complete. ${result.original_files} original files are available. Reloading…`);
+      showToast("Backup restored successfully.");
       window.setTimeout(() => location.reload(), 1200);
-    } catch (e) { setError(true); setMessage(e.message); }
+    } catch (e) { setError(true); setMessage(e.message); showToast(e.message, "error"); }
     finally { setBusy(false); }
   }
 
