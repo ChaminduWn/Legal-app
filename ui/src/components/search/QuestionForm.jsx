@@ -7,7 +7,7 @@ const EXAMPLES = [
   "My employer has not paid my salary for two months",
 ];
 
-export default function QuestionForm({ question, setQuestion, asOf, setAsOf, busy, onSubmit, content = {}, examples }) {
+export default function QuestionForm({ question, setQuestion, asOf, setAsOf, aiEnabled, setAiEnabled, aiAvailable, busy, onSubmit, content = {}, examples }) {
   const { language, t } = useLanguage();
   const sampleRows = Array.isArray(examples) && examples.length ? examples : EXAMPLES.map(title => ({ title, query: title }));
   return (
@@ -47,6 +47,12 @@ export default function QuestionForm({ question, setQuestion, asOf, setAsOf, bus
           <button disabled={busy || question.trim().length < 3} className={primary}>
             {busy ? t("Searching sources…", "මූලාශ්‍ර සොයමින්…") : (content.submitButton || t("Find relevant law", "අදාළ නීතිය සොයන්න"))}
           </button>
+        </div>
+        <div className="border-t border-slate-200 px-5 py-3">
+          <label className={`flex items-start gap-2.5 text-sm ${aiAvailable ? "cursor-pointer text-slate-700" : "cursor-not-allowed text-slate-400"}`}>
+            <input type="checkbox" checked={!!aiEnabled} onChange={e => setAiEnabled(e.target.checked)} disabled={!aiAvailable || busy} className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-800 focus:ring-blue-700 disabled:cursor-not-allowed"/>
+            <span><strong className="font-semibold">{t("Use AI to explain the sources (optional)", "මූලාශ්‍ර පැහැදිලි කිරීමට AI භාවිත කරන්න (විකල්ප)")}</strong><span className="mt-0.5 block text-xs font-normal">{aiAvailable ? t("Off by default. Matching verified legal sources are shown either way.", "පෙරනිමියෙන් අක්‍රියයි. දෙවිධියෙන්ම ගැළපෙන සත්‍යාපිත නීති මූලාශ්‍ර පෙන්වයි.") : t("AI explanations are currently disabled by the administrator.", "පරිපාලක විසින් AI පැහැදිලි කිරීම් දැනට අක්‍රිය කර ඇත.")}</span></span>
+          </label>
         </div>
       </form>
       <p className="border-t border-slate-200 px-5 py-3 text-xs text-slate-500">

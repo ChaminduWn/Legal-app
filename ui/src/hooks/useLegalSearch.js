@@ -4,6 +4,7 @@ import { getLegalAnswer, prepareQuestion, searchLegalSources } from "../api/chat
 export default function useLegalSearch(language = "en") {
   const [question, setQuestion] = useState("");
   const [asOf, setAsOf] = useState("");
+  const [aiEnabled, setAiEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const [sources, setSources] = useState([]);
@@ -11,17 +12,17 @@ export default function useLegalSearch(language = "en") {
   const [followups, setFollowups] = useState([]);
   const [answers, setAnswers] = useState({});
 
-  async function answer(message) {
+  async function answer(message, allowAi = aiEnabled) {
     const dateFilter = asOf ? { as_of: asOf } : {};
     const [answerResult, searchResult] = await Promise.all([
-      getLegalAnswer({ message, language, ...dateFilter }),
+      getLegalAnswer({ message, language, use_ai: allowAi, ...dateFilter }),
       searchLegalSources({ query: message, limit: 6, ...dateFilter }),
     ]);
     setResult(answerResult);
     setSources(searchResult.sources || []);
   }
 
-  async function submit(event) {
+  async function submit(event, allowAi = aiEnabled) {
     event?.preventDefault();
     if (question.trim().length < 3) return;
     setBusy(true); setError(""); setResult(null);
@@ -29,7 +30,7 @@ export default function useLegalSearch(language = "en") {
       const message = question.trim();
       const prepared = await prepareQuestion({ message, language, ...(asOf ? { as_of: asOf } : {}) });
       if (prepared.follow_up_questions?.length) { setFollowups(prepared.follow_up_questions); return; }
-      await answer(message);
+      await answer(message, allowAi);
     } catch (err) { setError(err.message || "Something went wrong."); }
     finally { setBusy(false); }
   }
@@ -44,6 +45,6 @@ export default function useLegalSearch(language = "en") {
     finally { setBusy(false); }
   }
 
-  function reset() { setResult(null); setQuestion(""); setSources([]); setFollowups([]); setAnswers({}); setError(""); }
-  return { question, setQuestion, asOf, setAsOf, busy, result, sources, error, followups, answers, setAnswers, submit, continueWith, reset };
+  function reset() { setResult(null); setQuestion(""); setAsOf(""); setAiEnabled(false); setSources([]); setFollowups([]); setAnswers({}); setError(""); }
+  return { question, setQuestion, asOf, setAsOf, aiEnabled, setAiEnabled, busy, result, sources, error, followups, answers, setAnswers, submit, continueWith, reset };
 }

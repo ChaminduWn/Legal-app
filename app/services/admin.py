@@ -21,6 +21,7 @@ from app.services.site_content import initialize_site_content
 from app.services.storage import register_asset
 from app.services.user_features import initialize_user_features
 from app.services.content import initialize_content
+from app.services.admin_dashboard import initialize_ai_answer_setting
 
 
 def initialize_admin(database: Path, settings=None) -> None:
@@ -32,6 +33,7 @@ def initialize_admin(database: Path, settings=None) -> None:
         initialize_site_content(connection)
         initialize_user_features(connection)
         initialize_content(connection)
+        initialize_ai_answer_setting(connection)
         if is_postgres(connection):
             connection.execute("ALTER TABLE document_metadata ADD COLUMN IF NOT EXISTS book_author TEXT")
             connection.execute("ALTER TABLE document_metadata ADD COLUMN IF NOT EXISTS book_publisher TEXT")

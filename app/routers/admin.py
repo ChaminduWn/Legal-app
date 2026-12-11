@@ -6,7 +6,7 @@ from dataclasses import replace
 from app.services.storage import store_file, register_asset, resolve_asset
 from app.services.backup import create_backup, restore_backup
 from app.services.imports import import_pdf_document, import_scanned_pages
-from app.services.admin_dashboard import (AdminOperationError, get_overview, list_accounts, update_account as update_dashboard_account, delete_account as delete_dashboard_account, get_library_status, list_topics)
+from app.services.admin_dashboard import (AdminOperationError, get_overview, list_accounts, update_account as update_dashboard_account, delete_account as delete_dashboard_account, get_library_status, list_topics, get_ai_answers_enabled, set_ai_answers_enabled)
 from pathlib import Path
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
@@ -44,6 +44,7 @@ from app.schemas import (
     AccountRegistrationRequest,
     AccountLoginRequest,
     AccountAdminUpdate,
+    AiAnswerSettingUpdate,
 )
 from app.rag.extract import extract_pdf, extract_images
 from app.rag.store import (
@@ -107,6 +108,15 @@ def admin_documents() -> list[DocumentSummary]:
 @router.get("/api/admin/overview")
 def admin_overview():
     return get_overview(get_settings().legal_ai_database)
+
+@router.get("/api/admin/settings/ai-answers")
+def read_ai_answer_setting():
+    return {"enabled": get_ai_answers_enabled(get_settings().legal_ai_database)}
+
+@router.put("/api/admin/settings/ai-answers")
+def update_ai_answer_setting(update: AiAnswerSettingUpdate):
+    enabled = set_ai_answers_enabled(get_settings().legal_ai_database, update.enabled)
+    return {"enabled": enabled}
 
 @router.get("/api/admin/users")
 def admin_users():

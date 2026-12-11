@@ -17,7 +17,28 @@ export default function HomePage() {
   const { language, t } = useLanguage();
   const search = useLegalSearch(language);
   const [content, setContent] = useState(null);
-  useEffect(() => { getJson("/api/site-content").then(setContent).catch(() => {}); }, []);
+  const [aiAvailable, setAiAvailable] = useState(false);
+  useEffect(() => {
+    getJson("/api/site-content").then(setContent).catch(() => {});
+    getJson("/api/ai-answers/status").then(status => { setAiAvailable(status.enabled); if (!status.enabled) search.setAiEnabled(false); }).catch(() => { setAiAvailable(false); search.setAiEnabled(false); });
+  }, []);
+  async function submitQuestion(event) {
+    event.preventDefault();
+    if (!search.aiEnabled) return search.submit(event, false);
+    try {
+      const status = await getJson("/api/ai-answers/status");
+      setAiAvailable(status.enabled);
+      if (!status.enabled) {
+        search.setAiEnabled(false);
+        return search.submit(event, false);
+      }
+    } catch {
+      setAiAvailable(false);
+      search.setAiEnabled(false);
+      return search.submit(event, false);
+    }
+    return search.submit(event, true);
+  }
   const pageContent = content?.[language] || {};
   const headlineParts = (pageContent.headline || "Understand your situation under Sri Lankan law.").split(/<br\s*\/?\s*>/i).map(part => part.replace(/<[^>]*>/g, "").trim());
   const started = search.result || search.followups.length > 0;
@@ -45,7 +66,7 @@ export default function HomePage() {
             </div>
 
             <div>
-              <QuestionForm question={search.question} setQuestion={search.setQuestion} asOf={search.asOf} setAsOf={search.setAsOf} busy={search.busy} onSubmit={search.submit} content={pageContent} examples={pageContent.examples} />
+              <QuestionForm question={search.question} setQuestion={search.setQuestion} asOf={search.asOf} setAsOf={search.setAsOf} aiEnabled={search.aiEnabled} setAiEnabled={search.setAiEnabled} aiAvailable={aiAvailable} busy={search.busy} onSubmit={submitQuestion} content={pageContent} examples={pageContent.examples} />
               {search.error && <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">{search.error}</p>}
               <FollowUpForm followups={search.followups} answers={search.answers} setAnswers={search.setAnswers} onSubmit={search.continueWith} busy={search.busy} />
             </div>

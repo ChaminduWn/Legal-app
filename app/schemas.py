@@ -43,6 +43,7 @@ class ChatRequest(BaseModel):
     message: str = Field(min_length=3, max_length=4000)
     as_of: date | None = None
     language: Literal["en", "si"] | None = None
+    use_ai: bool = False
 
 
 class LegalReference(BaseModel):
@@ -231,6 +232,10 @@ class AccountLoginRequest(BaseModel):
 class AccountAdminUpdate(BaseModel):
     role: str | None = Field(default=None, pattern="^(user|admin)$")
     status: str | None = Field(default=None, pattern="^(active|suspended)$")
+
+
+class AiAnswerSettingUpdate(BaseModel):
+    enabled: bool
 
 
 class ProfileUpdate(BaseModel):

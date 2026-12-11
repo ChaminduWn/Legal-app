@@ -3,6 +3,7 @@ import SiteLayout from "../../components/layout/SiteLayout.jsx";
 import { primary, field, label } from "../../shared/classes.js";
 import useAuth from "../../hooks/useAuth.js";
 import useLanguage from "../../hooks/useLanguage.jsx";
+import LawGavel from "./LawGavel.jsx";
 
 export default function AuthPage({ adminOnly = false, initialMode = "signin" }) {
   const auth = useAuth();
@@ -45,7 +46,9 @@ export default function AuthPage({ adminOnly = false, initialMode = "signin" }) 
     <SiteLayout>
       <main className="mx-auto grid max-w-5xl gap-0 px-5 py-10 md:grid-cols-[2fr_3fr] md:py-16">
         <aside className="hidden rounded-l-lg bg-slate-950 p-10 text-white md:flex md:flex-col md:justify-between">
-          <span className="font-serif text-6xl font-bold text-amber-300" aria-hidden="true">§</span>
+          <div className="flex flex-1 items-center">
+            <LawGavel />
+          </div>
           <div>
             <p className="font-serif text-2xl leading-snug">
               {adminOnly ? "Check the original. Verify the passage. Publish with care." : "Know what the law says before you decide what to do."}
@@ -57,16 +60,16 @@ export default function AuthPage({ adminOnly = false, initialMode = "signin" }) 
         </aside>
 
         <section className="rounded-lg border border-slate-200 bg-white p-7 sm:p-10 md:rounded-l-none">
-        <p className="text-sm font-medium text-blue-700">{adminOnly ? t("Administrator sign in", "පරිපාලක පුරනය") : t("Your Neethi account", "ඔබේ නීති ගිණුම")}</p>
-        <h1 className="mt-1 font-serif text-3xl font-semibold text-slate-950">{mode === "signin" ? t("Welcome back", "නැවත සාදරයෙන් පිළිගනිමු") : t("Create your account", "ඔබේ ගිණුම සාදන්න")}</h1>
+          <p className="text-sm font-medium text-blue-700">{adminOnly ? t("Administrator sign in", "පරිපාලක පුරනය") : t("Your Neethi account", "ඔබේ නීති ගිණුම")}</p>
+          <h1 className="mt-1 font-serif text-3xl font-semibold text-slate-950">{mode === "signin" ? t("Welcome back", "නැවත සාදරයෙන් පිළිගනිමු") : t("Create your account", "ඔබේ ගිණුම සාදන්න")}</h1>
           <p className="mt-2 text-slate-600">
             {adminOnly ? "Sign in to import, review, and publish legal sources." : "Administrators use this same screen to reach the review dashboard."}
           </p>
 
           {!adminOnly && (
             <div className="mt-6 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
-            {tab("signin", "Sign in")}
-            {tab("signup", "Create account")}
+              {tab("signin", "Sign in")}
+              {tab("signup", "Create account")}
             </div>
           )}
 
@@ -75,7 +78,7 @@ export default function AuthPage({ adminOnly = false, initialMode = "signin" }) 
           <form onSubmit={submit} className="mt-6 space-y-4">
             {mode === "signup" && !adminOnly && (
               <>
-                <label className={label}>{t("Your name", "ඔබේ නම")}<input name="display_name" required minLength="2" maxLength="100" autoComplete="name" className={field} /></label>
+                {/* <label className={label}>{t("Your name", "ඔබේ නම")}<input name="display_name" required minLength="2" maxLength="100" autoComplete="name" className={field} /></label>  */}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className={label}>{t("Username", "පරිශීලක නාමය")}<input name="username" required maxLength="64" autoComplete="username" className={field} /></label>
                   <label className={label}>{t("Email address", "විද්‍යුත් තැපැල් ලිපිනය")}<input name="email" type="email" required maxLength="254" autoComplete="email" className={field} /></label>

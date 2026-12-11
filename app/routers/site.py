@@ -5,6 +5,7 @@ from app.config import get_settings
 from app.db import connect
 from app.schemas import ContactMessageRequest
 from app.services.site_content import get_site_content, save_site_content, reset_site_content
+from app.services.admin_dashboard import get_ai_answers_enabled
 
 from app.dependencies import require_admin
 router = APIRouter()
@@ -17,6 +18,10 @@ def health() -> dict[str, str]:
 @router.get("/api/site-content")
 def read_site_content():
     return get_site_content(get_settings().legal_ai_database)
+
+@router.get("/api/ai-answers/status")
+def ai_answer_availability():
+    return {"enabled": get_ai_answers_enabled(get_settings().legal_ai_database)}
 
 @router.put("/api/admin/site-content", dependencies=[Depends(require_admin)])
 def update_admin_site_content(content: dict):

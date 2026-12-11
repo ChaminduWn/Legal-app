@@ -17,7 +17,7 @@ Return concise, practical, neutral information in the requested JSON schema."""
 
 def answer_question(
     question: str, sources: list[LegalSource], settings: Settings, as_of: str | None = None,
-    preferred_language: str | None = None,
+    preferred_language: str | None = None, *, ai_enabled: bool = True,
 ) -> ChatResponse:
     assessment = assess_query(question, sources, preferred_language)
     language = preferred_language or detect_language(question)
@@ -26,6 +26,8 @@ def answer_question(
             confidence_reason=assessment.confidence_reason,
             language=language,
         )
+    if not ai_enabled:
+        return source_only_response(sources, assessment, language, disabled=True)
     if not settings.gemini_api_key:
         return ChatResponse(
             summary=pick(
@@ -115,13 +117,32 @@ def answer_question(
     return result
 
 
-def source_only_response(sources, assessment, language: str) -> ChatResponse:
+def source_only_response(sources, assessment, language: str, disabled: bool = False) -> ChatResponse:
     """Keep the legal search useful when the free Gemini service is unavailable."""
+    summary_en = (
+        "AI answers are currently turned off by the site administrator. Review the cited legal text below."
+        if disabled else
+        "Relevant legal sections were found. The AI explanation is temporarily unavailable, so review the cited source text directly."
+    )
+    summary_si = (
+        "අඩවි පරිපාලක විසින් AI පිළිතුරු තාවකාලිකව අක්‍රිය කර ඇත. පහත සඳහන් නීති පාඨය සමාලෝචනය කරන්න."
+        if disabled else
+        "අදාළ නීති වගන්ති හමු විය. AI පැහැදිලි කිරීම තාවකාලිකව නොලැබෙන බැවින් පහත මූලාශ්‍ර පෙළ සෘජුව සමාලෝචනය කරන්න."
+    )
+    next_step_en = "Review the cited source text or consult a qualified Sri Lankan lawyer."
+    next_step_si = "උපුටා දක්වා ඇති නීති පාඨය සමාලෝචනය කරන්න, නැතහොත් සුදුසුකම් ලත් ශ්‍රී ලාංකික නීතිඥයෙකු අමතන්න."
+    uncertainty_en = "No AI interpretation was generated because AI answers are disabled."
+    uncertainty_si = "AI පිළිතුරු අක්‍රිය කර ඇති බැවින් AI අර්ථකථනයක් සකස් කර නැත."
+    if not disabled:
+        next_step_en = "Try the AI explanation again later or consult a qualified Sri Lankan lawyer."
+        next_step_si = "AI පැහැදිලි කිරීම පසුව නැවත උත්සාහ කරන්න, නැත්නම් සුදුසුකම් ලත් ශ්‍රී ලාංකික නීතිඥයෙකු අමතන්න."
+        uncertainty_en = "Gemini was temporarily unavailable; no AI interpretation was used."
+        uncertainty_si = "Gemini තාවකාලිකව නොලැබුණු බැවින් AI අර්ථකථනයක් භාවිත කර නැත."
     return ChatResponse(
         summary=pick(
             language,
-            "Relevant legal sections were found. The AI explanation is temporarily unavailable, so review the cited source text directly.",
-            "අදාළ නීති වගන්ති හමු විය. AI පැහැදිලි කිරීම තාවකාලිකව නොලැබෙන බැවින් පහත මූලාශ්‍ර පෙළ සෘජුව සමාලෝචනය කරන්න.",
+            summary_en,
+            summary_si,
         ),
         legal_references=[
             LegalReference(
@@ -141,10 +162,10 @@ def source_only_response(sources, assessment, language: str) -> ChatResponse:
         ],
         recommended_actions=[
             pick(language, "Review the source text shown beside this answer.", "මෙම පිළිතුර අසල පෙන්වන මූලාශ්‍ර පෙළ සමාලෝචනය කරන්න."),
-            pick(language, "Try the AI explanation again later or consult a qualified Sri Lankan lawyer.", "AI පැහැදිලි කිරීම පසුව නැවත උත්සාහ කරන්න, නැත්නම් සුදුසුකම් ලත් ශ්‍රී ලාංකික නීතිඥයෙකු අමතන්න."),
+            pick(language, next_step_en, next_step_si),
         ],
         uncertainties=[
-            pick(language, "Gemini was temporarily unavailable; no AI interpretation was used.", "Gemini තාවකාලිකව නොලැබුණු බැවින් AI අර්ථකථනයක් භාවිත කර නැත.")
+            pick(language, uncertainty_en, uncertainty_si)
         ],
         disclaimer=pick(language, "General legal information only, not legal advice.", "මෙය සාමාන්‍ය නීති තොරතුරු පමණි; නීති උපදෙස් නොවේ."),
         grounded=True,

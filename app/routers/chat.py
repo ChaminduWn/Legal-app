@@ -31,6 +31,7 @@ from app.rag.store import (
 from app.services.legal_answer import answer_question
 from app.services.language import detect_language
 from app.services.query_analysis import assess_query
+from app.services.admin_dashboard import get_ai_answers_enabled
 
 router = APIRouter()
 
@@ -58,7 +59,7 @@ def legal_chat(request: ChatRequest) -> ChatResponse:
     settings = get_settings()
     sources = search(settings.legal_ai_database, request.message, settings.legal_ai_top_k, request.as_of.isoformat() if request.as_of else None)
     try:
-        return answer_question(request.message, sources, settings, request.as_of.isoformat() if request.as_of else None, request.language)
+        return answer_question(request.message, sources, settings, request.as_of.isoformat() if request.as_of else None, request.language, ai_enabled=request.use_ai and get_ai_answers_enabled(settings.legal_ai_database))
     except Exception as exc:
         raise HTTPException(
             status_code=502, detail="The grounded answer service is temporarily unavailable."
