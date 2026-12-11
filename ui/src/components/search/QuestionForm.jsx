@@ -21,10 +21,10 @@ export default function QuestionForm({ question, setQuestion, asOf, setAsOf, aiE
           id="question"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          rows="6"
+          rows="2"
           maxLength="4000"
           placeholder={content.placeholder || t("Write it the way you would tell a friend. Include what happened, when, and where.", "මිතුරෙකුට කියන ආකාරයට සිදු වූ දේ, වේලාව සහ ස්ථානය විස්තර කරන්න.")}
-          className="block w-full resize-y border-0 bg-white p-5 font-serif text-[17px] leading-8 text-slate-900 placeholder:font-sans placeholder:text-base placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-200"
+          className="block w-full resize-y border-0 bg-white p-5 font-serif text-[17px] leading-7 text-slate-900 placeholder:font-sans placeholder:text-base placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-200"
         />
         <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 px-5 py-3">
           <span className="text-xs text-slate-500">{t("Try:", "උදාහරණ:")}</span>
