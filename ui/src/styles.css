@@ -102,6 +102,24 @@ html[lang="si"] body {
   overflow: hidden;
 }
 
+@keyframes header-menu-drop {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes header-menu-item-in {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.header-mobile-menu {
+  animation: header-menu-drop 220ms ease-out both;
+}
+
+.header-mobile-item {
+  animation: header-menu-item-in 260ms cubic-bezier(.2,.75,.25,1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
