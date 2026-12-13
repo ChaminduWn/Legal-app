@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import SiteLayout from "../../components/layout/SiteLayout.jsx";
 import { primary, field, label } from "../../shared/classes.js";
+import PasswordInput from "../../components/PasswordInput.jsx";
 import useAuth from "../../hooks/useAuth.js";
 import useLanguage from "../../hooks/useLanguage.jsx";
 import LawGavel from "./LawGavel.jsx";
@@ -128,7 +129,7 @@ export default function AuthPage({ adminOnly = false, initialMode = "signin" }) 
             )}
             <label className={label}>
               {t("Password", "මුරපදය")}
-              <input name="password" type="password" required minLength="8" autoComplete={mode === "signin" ? "current-password" : "new-password"} className={field} />
+              <PasswordInput name="password" required minLength="8" autoComplete={mode === "signin" ? "current-password" : "new-password"} />
               <span className="mt-1 block text-xs font-normal text-slate-500">{t("At least 8 characters.", "අවම වශයෙන් අක්ෂර 8ක්.")}</span>
             </label>
             <button className={`${primary} h-11 w-full`} disabled={busy}>

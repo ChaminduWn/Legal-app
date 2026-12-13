@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { getCurrentAccount } from "../api/auth.js";
+import { getSession } from "../api/auth.js";
 import { getJson } from "../api/client.js";
 
 export const PROFILE_UPDATED_EVENT = "neethi:profile-updated";
@@ -14,8 +14,13 @@ export default function useProfileSummary() {
 
   const load = useCallback(async () => {
     try {
-      const current = await getCurrentAccount();
+      const session = await getSession();
+      const current = session?.account || null;
       setAccount(current);
+      if (!current) {
+        setProfilePicture("");
+        return;
+      }
       try {
         const profile = await getJson("/api/auth/profile");
         const url = profile.profile_picture;

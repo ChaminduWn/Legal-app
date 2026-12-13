@@ -6,7 +6,7 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
-from app.config import Settings
+from app.config import Settings, get_settings
 from app.db import connect
 
 COOKIE_NAME = "neethi_admin_session"

@@ -4,8 +4,8 @@ from app.config import Settings
 from app.main import app
 
 
-def test_register_without_display_name_defaults_to_username(tmp_path, monkeypatch) -> None:
-    database = tmp_path / "auth.sqlite3"
+def _patch_settings(tmp_path, monkeypatch, name="auth.sqlite3"):
+    database = tmp_path / name
     settings = Settings(
         _env_file=None,
         legal_ai_database=database,
@@ -13,6 +13,7 @@ def test_register_without_display_name_defaults_to_username(tmp_path, monkeypatc
         gemini_api_key=None,
     )
     for target in (
+        "app.config.get_settings",
         "app.main.get_settings",
         "app.db.get_settings",
         "app.routers.auth.get_settings",
@@ -22,6 +23,10 @@ def test_register_without_display_name_defaults_to_username(tmp_path, monkeypatc
         "app.routers.admin.get_settings",
     ):
         monkeypatch.setattr(target, lambda: settings)
+
+
+def test_register_without_display_name_defaults_to_username(tmp_path, monkeypatch) -> None:
+    _patch_settings(tmp_path, monkeypatch)
 
     with TestClient(app) as client:
         registered = client.post(
@@ -54,3 +59,33 @@ def test_register_without_display_name_defaults_to_username(tmp_path, monkeypatc
         assert reverted.status_code == 200
         assert reverted.json()["username"] == "kamal_new"
         assert reverted.json()["display_name"] == "kamal_new"
+
+
+def test_auth_session_returns_null_without_401_when_signed_out(tmp_path, monkeypatch) -> None:
+    _patch_settings(tmp_path, monkeypatch, name="session.sqlite3")
+
+    with TestClient(app) as client:
+        unauthenticated = client.get("/api/auth/session")
+        assert unauthenticated.status_code == 200
+        assert unauthenticated.json() == {"account": None}
+        assert client.get("/api/auth/me").status_code == 401
+
+        registered = client.post(
+            "/api/auth/register",
+            json={
+                "display_name": "Nimali",
+                "username": "nimali_1",
+                "email": "nimali@example.com",
+                "password": "secure-password-123",
+            },
+        )
+        assert registered.status_code == 200
+
+        authenticated = client.get("/api/auth/session")
+        assert authenticated.status_code == 200
+        assert authenticated.json()["account"]["username"] == "nimali_1"
+
+        client.post("/api/auth/logout")
+        after_logout = client.get("/api/auth/session")
+        assert after_logout.status_code == 200
+        assert after_logout.json() == {"account": None}

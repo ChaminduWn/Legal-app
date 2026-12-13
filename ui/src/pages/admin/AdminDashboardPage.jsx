@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { AdminShell } from "../../components/admin/AdminSidebar.jsx";
 import BackupControls from "../../components/admin/BackupPanel.jsx";
 import { primary } from "../../shared/classes.js";
+import { headerBtn } from "../../components/layout/Header.jsx";
 import { getAdminAiAnswers, getAdminOverview, setAdminAiAnswers } from "../../api/admin.js";
 import useLanguage from "../../hooks/useLanguage.jsx";
 import { showToast } from "../../components/ToastHost.jsx";
@@ -78,7 +79,7 @@ export default function AdminDashboardPage() {
   const otherDocs = o ? Math.max(0, o.documents - o.documents_verified - o.documents_in_review) : 0;
 
   return (
-    <AdminShell actions={<a className={primary} href="/admin/documents">{t("Review documents", "ලේඛන සමාලෝචනය")}</a>}>
+    <AdminShell actions={<a className={headerBtn.primary} href="/admin/documents">{t("Review documents", "ලේඛන සමාලෝචනය")}</a>}>
       <h1 className="font-serif text-4xl font-bold tracking-tight text-slate-950">{t("Dashboard", "පුවරුව")}</h1>
       <p className="mt-2 max-w-xl text-slate-600">{t("Document review progress and account totals.", "ලේඛන සමාලෝචන ප්‍රගතිය සහ ගිණුම් එකතුව.")}</p>
 

@@ -6,6 +6,11 @@
     color: inherit;
     text-decoration: none;
   }
+
+  :focus-visible {
+    outline: 3px solid #7086e6;
+    outline-offset: 2px;
+  }
 }
 
 /* Shared navy and blue palette, anchored to the logo color. */
@@ -84,11 +89,6 @@ button:disabled {
   opacity: .55;
 }
 
-:focus-visible {
-  outline: 3px solid #7086e6;
-  outline-offset: 2px;
-}
-
 html[lang="si"] body {
   font-family: "Noto Sans Sinhala", "Iskoola Pota", var(--font-sans);
 }
@@ -100,6 +100,29 @@ html[lang="si"] body {
 
 .pdf-focus-mode {
   overflow: hidden;
+}
+
+.home-hero button.rounded-full:not(form button) {
+  border-color: #5267cf;
+  background: linear-gradient(135deg, #3348a0, #3c50b3);
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(21, 27, 84, .14);
+  transition: transform 180ms ease, background 180ms ease, box-shadow 180ms ease;
+}
+
+.home-hero button.rounded-full:not(form button):hover {
+  background: linear-gradient(135deg, #3c50b3, #5267cf);
+  box-shadow: 0 7px 16px rgba(21, 27, 84, .22);
+  transform: translateY(-2px);
+}
+
+.home-hero button.rounded-full:not(form button):active {
+  transform: translateY(0) scale(.98);
+}
+
+.home-hero button.rounded-full:not(form button):focus-visible {
+  outline: 3px solid #d8b66a;
+  outline-offset: 2px;
 }
 
 @keyframes header-menu-drop {
@@ -118,6 +141,40 @@ html[lang="si"] body {
 
 .header-mobile-item {
   animation: header-menu-item-in 260ms cubic-bezier(.2,.75,.25,1) both;
+}
+
+@keyframes explore-orbit {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes explore-orbit-reverse {
+  to { transform: rotate(-360deg); }
+}
+
+@keyframes explore-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+@keyframes explore-ripple {
+  0% { transform: scale(0.86); opacity: 0.55; }
+  100% { transform: scale(1.3); opacity: 0; }
+}
+
+.explore-orbit {
+  animation: explore-orbit 26s linear infinite;
+}
+
+.explore-orbit-reverse {
+  animation: explore-orbit-reverse 18s linear infinite;
+}
+
+.explore-float {
+  animation: explore-float 4.5s ease-in-out infinite;
+}
+
+.explore-ripple {
+  animation: explore-ripple 3.6s ease-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

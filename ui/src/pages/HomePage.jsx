@@ -381,19 +381,42 @@ function ScrollTools({ t }) {
   );
 }
 
-// Navy panel with a soft light that follows the cursor.
+// Blue-gradient panel for exploring other sections of Neethi.
 function ExplorePanel({ t }) {
-  const follow = (e) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty("--x", `${e.clientX - box.left}px`);
-    e.currentTarget.style.setProperty("--y", `${e.clientY - box.top}px`);
-  };
   return (
     <section id="explore" className="mx-auto max-w-6xl px-5 py-14">
-      <div onMouseMove={follow} className="group/panel relative overflow-hidden rounded-2xl bg-[#151b54] p-6 text-white sm:p-10">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover/panel:opacity-100" style={{ background: "radial-gradient(360px circle at var(--x) var(--y), rgba(129,157,255,.22), transparent 70%)" }} />
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#151b54] via-[#1d2770] to-[#2e4097] p-6 text-white shadow-[0_20px_50px_-15px_rgba(21,27,84,0.35)] sm:p-10">
         <div className="relative grid gap-8 md:grid-cols-[2fr_3fr]">
-          <h2 className="font-serif text-3xl font-semibold">{t("Explore Neethi", "නීති ගවේෂණය කරන්න")}</h2>
+          <div className="flex flex-col justify-between gap-6">
+            <div>
+              <h2 className="font-serif text-3xl font-semibold">{t("Explore Neethi", "නීති ගවේෂණය කරන්න")}</h2>
+              <p className="mt-2 max-w-[30ch] text-sm leading-6 text-blue-100/75">
+                {t("Browse legal news, guides, community articles, and direct support.", "නීති පුවත්, මාර්ගෝපදේශ, ප්‍රජා ලිපි සහ සෘජු සහාය පිරික්සන්න.")}
+              </p>
+            </div>
+
+            <div aria-hidden="true" className="relative my-auto flex h-44 w-44 items-center justify-center self-center md:self-start md:ml-4">
+              <div className="absolute inset-4 rounded-full bg-blue-400/20 blur-2xl" />
+              <div className="explore-ripple absolute inset-3 rounded-full border border-blue-200/35" />
+              <svg viewBox="0 0 180 180" className="explore-orbit absolute inset-0 h-full w-full">
+                <circle cx="90" cy="90" r="82" fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="1.25" strokeDasharray="6 8" />
+                <circle cx="90" cy="8" r="4" fill="#fbbf24" />
+              </svg>
+              <svg viewBox="0 0 180 180" className="explore-orbit-reverse absolute inset-0 h-full w-full">
+                <circle cx="90" cy="90" r="62" fill="none" stroke="rgba(147,197,253,0.32)" strokeWidth="1.5" strokeDasharray="34 22 14 22" strokeLinecap="round" />
+                <circle cx="152" cy="90" r="3" fill="#93c5fd" />
+              </svg>
+              <div className="explore-float relative grid h-20 w-20 place-items-center rounded-full border border-white/25 bg-white/10 shadow-[0_0_32px_rgba(96,165,250,0.28)] backdrop-blur-sm">
+                <svg viewBox="0 0 24 24" className="h-9 w-9 text-amber-300" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 3v18" />
+                  <path d="M8 21h8" />
+                  <path d="M5 7h14" />
+                  <path d="M5 7l-2.5 5.5a2.7 2.7 0 0 0 5 0L5 7Z" />
+                  <path d="M19 7l-2.5 5.5a2.7 2.7 0 0 0 5 0L19 7Z" />
+                </svg>
+              </div>
+            </div>
+          </div>
           <ul className="divide-y divide-white/15">
             {PLACES.map(([href, en, si, dEn, dSi]) => (
               <li key={href}>
@@ -414,25 +437,18 @@ function ExplorePanel({ t }) {
 }
 
 // Silk ribbons behind the hero, a light around the question box, and a trail from chip to box.
-const RIBBONS = [[190, "#2f4099", 0.10, 26], [250, "#3b82f6", 0.09, 19], [305, "#151b54", 0.07, 33]];
+const RIBBONS = [[300, "#3b50b3", 0.09, 30]];
 
 function HeroAmbience() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
       <style>{`
-        @property --ring { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
-        @keyframes ring { to { --ring: 360deg } }
         @keyframes ribbon { to { transform: translateX(-50%) } }
         .ribbon { animation: ribbon linear infinite; }
-        .ask-ring { position: relative; border-radius: 12px; }
-        .ask-ring::before { content: ""; position: absolute; inset: -3px; padding: 3px; border-radius: inherit; pointer-events: none;
-          background: conic-gradient(from var(--ring), transparent 0 65%, #60a5fa 82%, #2f4099 92%, transparent);
-          -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
-          animation: ring 5s linear infinite; }
-        @media (prefers-reduced-motion: reduce) { .ribbon, .ask-ring::before { animation: none } }
+        @media (prefers-reduced-motion: reduce) { .ribbon { animation: none } }
       `}</style>
       {RIBBONS.map(([y, color, opacity, time]) => (
-        <svg key={y} viewBox="0 0 2880 400" preserveAspectRatio="none" className="ribbon absolute bottom-0 left-0 h-3/4 w-[200%]" style={{ animationDuration: `${time}s` }}>
+        <svg key={y} viewBox="0 0 2880 400" preserveAspectRatio="none" className="ribbon absolute bottom-0 left-0 h-1/4 w-[200%]" style={{ animationDuration: `${time}s` }}>
           <path fill={color} fillOpacity={opacity} d={`M0 ${y}C360 ${y - 150} 1080 ${y + 150} 1440 ${y}S2520 ${y + 150} 2880 ${y}V${y + 70}C2520 ${y + 220} 1800 ${y - 80} 1440 ${y + 70}S360 ${y - 80} 0 ${y + 70}Z`} />
         </svg>
       ))}
@@ -500,10 +516,11 @@ export default function HomePage() {
     <SiteLayout>
       <ScrollTools t={t} />
       <main>
-        <section className="relative border-b border-slate-200 bg-white">
+        <section className="home-hero relative border-b border-blue-100 bg-gradient-to-br from-[#eef1ff] via-[#f8f9ff] to-white">
           <HeroAmbience />
           <div className="relative mx-auto grid max-w-6xl items-start gap-10 px-5 pt-8 pb-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14 lg:pt-12 lg:pb-20">
             <Reveal className="lg:pt-6">
+              <span aria-hidden="true" className="mb-5 block h-1 w-14 rounded-full bg-[#3c50b3]" />
               <h1 className="font-serif text-4xl font-bold leading-[1.1] tracking-tight text-slate-950 sm:text-5xl">
                 {headlineParts.map((part, index) => <span key={index} className={index ? "block text-blue-700" : "block"}>{part}</span>)}
               </h1>
@@ -530,7 +547,11 @@ export default function HomePage() {
 
             <Reveal delay={150}>
               {!started && <div onClickCapture={sendTrail}><SituationChips onPick={search.setQuestion} language={language} t={t} /></div>}
-              <div className="ask-ring">
+              <div className="ask-ring relative">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-3 -z-10 rounded-3xl bg-gradient-to-br from-[#2e4097]/15 via-[#5267cf]/10 to-transparent blur-xl"
+                />
                 <QuestionForm question={search.question} setQuestion={search.setQuestion} asOf={search.asOf} setAsOf={search.setAsOf} aiEnabled={search.aiEnabled} setAiEnabled={search.setAiEnabled} aiAvailable={aiAvailable} busy={search.busy} onSubmit={submitQuestion} content={pageContent} examples={pageContent.examples} />
               </div>
               {!started && !search.busy && (

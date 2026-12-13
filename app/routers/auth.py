@@ -76,12 +76,27 @@ def administrator_login(request: AccountLoginRequest):
     response.set_cookie(COOKIE_NAME, create_account_session(account["id"], settings), max_age=settings.admin_session_hours * 3600, httponly=True, samesite="strict", secure=settings.environment == "production", path="/")
     return response
 
+def _safe_account(account: dict) -> dict:
+    """Return non-sensitive account fields safe for API responses."""
+    return {
+        key: account[key]
+        for key in ("id", "username", "display_name", "email", "role", "status", "created_at", "last_login")
+    }
+
+
+@router.get("/api/auth/session")
+def account_session(request: Request):
+    """Return the active session account or null without failing on public pages."""
+    account = session_account(request.cookies.get(COOKIE_NAME), get_settings())
+    return {"account": _safe_account(account) if account else None}
+
+
 @router.get("/api/auth/me")
 def account_me(request: Request):
     account = session_account(request.cookies.get(COOKIE_NAME), get_settings())
     if not account:
         raise HTTPException(status_code=401, detail="Sign in to continue.")
-    return {key: account[key] for key in ("id", "username", "display_name", "email", "role", "status", "created_at", "last_login")}
+    return _safe_account(account)
 
 @router.post("/api/auth/logout")
 def account_logout():

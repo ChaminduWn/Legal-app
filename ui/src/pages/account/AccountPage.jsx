@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import SiteLayout from "../../components/layout/SiteLayout.jsx";
 import { button, primary, panel, field, label } from "../../shared/classes.js";
+import PasswordInput from "../../components/PasswordInput.jsx";
 import useAuth from "../../hooks/useAuth.js";
 import useLanguage from "../../hooks/useLanguage.jsx";
 import { notifyProfileUpdated } from "../../hooks/useProfileSummary.js";
@@ -48,7 +49,7 @@ export default function AccountPage() {
         {message && <p role="status" className="text-sm text-blue-800">{message}</p>}{error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         <button className={primary} disabled={saving}>{saving ? t("Saving…", "සුරකිමින්…") : t("Save profile", "පැතිකඩ සුරකින්න")}</button>
       </form>
-      <form onSubmit={changePassword} className="mt-7 space-y-4 border-t border-slate-200 pt-6"><h2 className="font-serif text-xl font-semibold">{t("Change password", "මුරපදය වෙනස් කරන්න")}</h2><label className={label}>{t("Current password", "වත්මන් මුරපදය")}<input type="password" name="current_password" required autoComplete="current-password" className={field}/></label><label className={label}>{t("New password", "නව මුරපදය")}<input type="password" name="new_password" required minLength="8" autoComplete="new-password" className={field}/></label><label className={label}>{t("Confirm new password", "නව මුරපදය තහවුරු කරන්න")}<input type="password" name="confirm_password" required minLength="8" autoComplete="new-password" className={field}/></label>{passwordMessage&&<p role="status" className="text-sm text-blue-800">{passwordMessage}</p>}{passwordError&&<p role="alert" className="text-sm text-red-700">{passwordError}</p>}<button className={button} disabled={passwordSaving}>{passwordSaving?t("Saving…","සුරකිමින්…"):t("Update password","මුරපදය යාවත්කාලීන කරන්න")}</button></form>
+      <form onSubmit={changePassword} className="mt-7 space-y-4 border-t border-slate-200 pt-6"><h2 className="font-serif text-xl font-semibold">{t("Change password", "මුරපදය වෙනස් කරන්න")}</h2><label className={label}>{t("Current password", "වත්මන් මුරපදය")}<PasswordInput name="current_password" required autoComplete="current-password"/></label><label className={label}>{t("New password", "නව මුරපදය")}<PasswordInput name="new_password" required minLength="8" autoComplete="new-password"/></label><label className={label}>{t("Confirm new password", "නව මුරපදය තහවුරු කරන්න")}<PasswordInput name="confirm_password" required minLength="8" autoComplete="new-password"/></label>{passwordMessage&&<p role="status" className="text-sm text-blue-800">{passwordMessage}</p>}{passwordError&&<p role="alert" className="text-sm text-red-700">{passwordError}</p>}<button className={button} disabled={passwordSaving}>{passwordSaving?t("Saving…","සුරකිමින්…"):t("Update password","මුරපදය යාවත්කාලීන කරන්න")}</button></form>
       <div className="mt-7 flex flex-wrap gap-3 border-t border-slate-200 pt-6">
         <a className={button} href="/notifications">{t("Notifications", "දැනුම්දීම්")}</a>
         {account?.role === "admin" && <a className={primary} href="/admin">{t("Open admin dashboard", "පරිපාලක පුවරුව විවෘත කරන්න")}</a>}

@@ -1,15 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import Brand from "./Brand.jsx";
 import useLanguage from "../../hooks/useLanguage.jsx";
 import useProfileSummary from "../../hooks/useProfileSummary.js";
 
 const base =
-  "inline-flex h-9 items-center justify-center whitespace-nowrap rounded-md px-4 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex h-9.5 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 text-sm font-semibold transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-50";
 
 export const headerBtn = {
-  primary: `${base} bg-blue-700 text-white hover:bg-blue-800`,
-  secondary: `${base} border border-slate-300 bg-white text-slate-700 hover:bg-slate-50`,
+  primary: `${base} bg-gradient-to-r from-[#151b54] via-[#1d2770] to-[#2e4097] text-white shadow-md shadow-[#151b54]/20 hover:from-[#1b246e] hover:to-[#3c50b3] hover:shadow-lg hover:shadow-[#151b54]/30`,
+  secondary: `${base} border border-slate-300 bg-white text-slate-800 shadow-xs hover:border-slate-400 hover:bg-slate-50`,
+  success: `${base} bg-emerald-600 text-white shadow-md shadow-emerald-600/20 hover:bg-emerald-700 focus-visible:outline-emerald-600`,
+  danger: `${base} bg-red-600 text-white shadow-md shadow-red-600/20 hover:bg-red-700 focus-visible:outline-red-600`,
   darkGhost: `${base} border border-white/20 text-white hover:bg-white/10`,
   darkPrimary: `${base} bg-amber-400 text-slate-950 hover:bg-amber-300`,
 };
@@ -23,12 +25,18 @@ const PUBLIC_LINKS = [
 ];
 
 const navLinkClass = ({ isActive }) =>
-  `relative rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${
-    isActive ? "text-[#151b54]" : "text-slate-600 hover:text-[#151b54]"
+  `relative rounded-lg px-3.5 py-1.5 text-[13.5px] font-medium transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${
+    isActive
+      ? "bg-gradient-to-r from-[#151b54] to-[#2e4097] font-semibold text-white shadow-sm shadow-[#151b54]/25"
+      : "text-slate-700 hover:bg-blue-50/90 hover:text-[#151b54]"
   }`;
 
 const mobileLinkClass = ({ isActive }) =>
-  `block rounded-md px-3 py-3 text-base font-medium ${isActive ? "bg-blue-50 text-blue-800" : "text-slate-700 hover:bg-slate-50"}`;
+  `block rounded-xl px-3.5 py-3 text-base font-medium transition-colors ${
+    isActive
+      ? "bg-gradient-to-r from-[#151b54] to-[#2e4097] font-semibold text-white shadow-sm"
+      : "text-slate-700 hover:bg-blue-50/80 hover:text-[#151b54]"
+  }`;
 
 function useHeaderScrolled() {
   const [scrolled, setScrolled] = useState(() => window.scrollY > 16);
@@ -40,64 +48,128 @@ function useHeaderScrolled() {
   return scrolled;
 }
 
+function HeaderAccentBar() {
+  return (
+    <div
+      aria-hidden="true"
+      className="h-[3px] w-full bg-gradient-to-r from-[#151b54] via-[#3c50b3] to-black"
+    />
+  );
+}
+
+/** Solid black language switcher pill shared across all headers. */
+export function LanguageSwitch({ mobile = false, className = "" }) {
+  const { language, setLanguage } = useLanguage();
+  return (
+    <button
+      type="button"
+      onClick={() => setLanguage(language === "en" ? "si" : "en")}
+      aria-label={language === "en" ? "Switch to Sinhala" : "Switch to English"}
+      className={`inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-black font-semibold text-white shadow-md shadow-black/15 ring-1 ring-black transition-colors duration-200 hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${mobile ? "h-11 w-full px-4 text-base" : "h-9.5 px-3.5 text-sm"
+        } ${className}`}
+    >
+      <svg
+        className="h-4 w-4 shrink-0 text-zinc-300"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <path d="M2 12h20" />
+        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+      </svg>
+      <span>{language === "en" ? "සිංහල" : "English"}</span>
+    </button>
+  );
+}
+
+function SignInButton({ mobile = false, className = "" }) {
+  const { t } = useLanguage();
+  return (
+    <Link
+      to="/login"
+      className={`${headerBtn.primary} ${mobile ? "h-11 w-full text-base" : ""} ${className}`}
+    >
+      {t("Sign in")}
+    </Link>
+  );
+}
+
+/** Steady red sign-out button matching header action button sizing. */
+export function SignOutButton({ onClick, className = "" }) {
+  const { t } = useLanguage();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`${headerBtn.danger} ${className}`}
+    >
+      {t("Sign out", "ඉවත් වන්න")}
+    </button>
+  );
+}
+
+const headerShellClass = (scrolled, baseShadow = "shadow-none") =>
+  `sticky top-0 z-40 border-b border-[#2e4097]/30 backdrop-blur-md transition-[box-shadow,background-color,border-color] duration-300 ${
+    scrolled
+      ? "border-[#2e4097]/45 bg-white/75 shadow-[0_12px_32px_-12px_rgba(21,27,84,0.22)] supports-[backdrop-filter]:bg-white/65"
+      : `bg-white/60 supports-[backdrop-filter]:bg-white/50 ${baseShadow}`
+  }`;
+
+const navDockClass =
+  "rounded-xl border border-[#2e4097]/35 bg-white/70 p-1 shadow-[0_2px_12px_-4px_rgba(21,27,84,0.12)]";
+
 function InteractiveNav({ label, children, className = "", wrapperClassName = "" }) {
-  const navRef = useRef(null);
-  const contentRef = useRef(null);
-  const [indicator, setIndicator] = useState({ left: 0, width: 0, visible: false });
-  const { pathname } = useLocation();
-
-  function moveIndicator(link) {
-    const content = contentRef.current;
-    if (!link || !content) { setIndicator(current => ({ ...current, visible: false })); return; }
-    const linkRect = link.getBoundingClientRect();
-    const contentRect = content.getBoundingClientRect();
-    setIndicator({ left: linkRect.left - contentRect.left, width: linkRect.width, visible: true });
-  }
-
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => moveIndicator(contentRef.current?.querySelector('a[data-nav-item][aria-current="page"]')));
-    const resize = () => moveIndicator(contentRef.current?.querySelector('a[data-nav-item][aria-current="page"]'));
-    window.addEventListener("resize", resize);
-    return () => { cancelAnimationFrame(frame); window.removeEventListener("resize", resize); };
-  }, [pathname]);
-
-  function onPointerOver(event) {
-    const link = event.target.closest?.("a[data-nav-item]");
-    if (link && contentRef.current?.contains(link)) moveIndicator(link);
-  }
-
-  function onPointerMove(event) {
-    const bounds = navRef.current?.getBoundingClientRect();
-    if (!bounds) return;
-    navRef.current.style.setProperty("--spot-x", `${event.clientX - bounds.left}px`);
-    navRef.current.style.setProperty("--spot-y", `${event.clientY - bounds.top}px`);
-  }
-
-  function onPointerLeave() {
-    moveIndicator(contentRef.current?.querySelector('a[data-nav-item][aria-current="page"]'));
-  }
-
-  return <nav ref={navRef} aria-label={label} onPointerOver={onPointerOver} onPointerMove={onPointerMove} onPointerLeave={onPointerLeave} className={`group/header-nav relative ${wrapperClassName}`}>
-    <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-lg opacity-0 transition-opacity duration-200 group-hover/header-nav:opacity-100" style={{ background: "radial-gradient(150px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(21,27,84,.075), transparent 75%)" }} />
-    <div ref={contentRef} className={`relative flex flex-wrap items-center gap-1 ${className}`}>
-      <span aria-hidden="true" className={`pointer-events-none absolute bottom-0 left-0 h-[2px] rounded-full bg-[#151b54] transition-[transform,width,opacity] duration-300 ease-out motion-reduce:transition-none ${indicator.visible ? "opacity-100" : "opacity-0"}`} style={{ width: indicator.width, transform: `translateX(${indicator.left}px)` }} />
-      {children}
-    </div>
-  </nav>;
+  return (
+    <nav aria-label={label} className={wrapperClassName}>
+      <div className={`flex flex-wrap items-center gap-1 ${className}`}>
+        {children}
+      </div>
+    </nav>
+  );
 }
 
 function ProfileLink({ account, profilePicture, mobile = false }) {
   const { t } = useLanguage();
   const [photoFailed, setPhotoFailed] = useState(false);
   useEffect(() => setPhotoFailed(false), [profilePicture]);
-  return <Link to="/account" aria-label={t("Open profile", "පැතිකඩ විවෘත කරන්න")} title={t("Profile", "පැතිකඩ")} className={`${mobile ? "mt-2 h-11 w-full justify-start" : "ml-2"} inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-blue-50`}>
-    {profilePicture && !photoFailed ? <img src={profilePicture} alt="" className="h-8 w-8 rounded-full object-cover" onError={() => setPhotoFailed(true)}/> : <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-full bg-blue-100 text-blue-800">{account?.display_name?.trim()?.[0]?.toUpperCase() || "●"}</span>}
-    {mobile && <span>{t("Profile", "පැතිකඩ")}</span>}
-  </Link>;
+  return (
+    <Link
+      to="/account"
+      aria-label={t("Open profile", "පැතිකඩ විවෘත කරන්න")}
+      title={t("Profile", "පැතිකඩ")}
+      className={`${
+        mobile
+          ? "h-11 w-full justify-start gap-2.5 rounded-xl px-2 text-sm font-semibold text-slate-700 hover:bg-blue-50/70"
+          : "h-9.5 w-9.5 justify-center rounded-full hover:opacity-90"
+      } inline-flex items-center transition-opacity duration-200`}
+    >
+      {profilePicture && !photoFailed ? (
+        <img
+          src={profilePicture}
+          alt=""
+          className={`${mobile ? "h-8 w-8" : "h-9.5 w-9.5"} rounded-full object-cover`}
+          onError={() => setPhotoFailed(true)}
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className={`${mobile ? "h-8 w-8 text-xs" : "h-9.5 w-9.5 text-sm"} grid place-items-center rounded-full bg-blue-100 font-bold text-[#151b54]`}
+        >
+          {account?.display_name?.trim()?.[0]?.toUpperCase() || "●"}
+        </span>
+      )}
+      {mobile && <span>{t("Profile", "පැතිකඩ")}</span>}
+    </Link>
+  );
 }
 
 function PublicHeader({ children }) {
-  const { language, setLanguage, t } = useLanguage();
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const { account, profilePicture } = useProfileSummary();
   const { pathname } = useLocation();
@@ -112,23 +184,51 @@ function PublicHeader({ children }) {
   }, [open]);
 
   return (
-    <header className={`sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur transition-[box-shadow,background-color] duration-300 supports-[backdrop-filter]:bg-white/80 ${scrolled ? "shadow-md shadow-slate-900/10" : "shadow-none"}`}>
-      <div className={`mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 transition-[min-height,padding] duration-300 motion-reduce:transition-none ${scrolled ? "min-h-14 py-1.5" : "min-h-16 py-2"}`}>
+    <header className={headerShellClass(scrolled)}>
+      <HeaderAccentBar />
+      <div
+        className={`mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 transition-[min-height,padding] duration-300 motion-reduce:transition-none ${scrolled ? "min-h-14 py-2" : "min-h-[4.4rem] py-2.5"
+          }`}
+      >
         <Brand subtitle={t("Sri Lankan Legal Guide", "ශ්‍රී ලංකා නීති මාර්ගෝපදේශය")} />
 
-        <InteractiveNav label="Main" wrapperClassName="hidden md:block" className="justify-end gap-1">
-          {children ?? (
+        <div className="hidden items-center gap-3 md:flex">
+          {children ? (
+            <InteractiveNav label="Main" className="justify-end gap-1">
+              {children}
+            </InteractiveNav>
+          ) : (
             <>
-              {PUBLIC_LINKS.map((l) => (
-                <NavLink key={l.to} to={l.to} data-nav-item className={navLinkClass}>{t(l.label)}</NavLink>
-              ))}
-              <NavLink to="/contact" data-nav-item className={navLinkClass}>{t("Contact us")}</NavLink>
-              {account?.role === "admin" && <NavLink to="/admin" data-nav-item className={navLinkClass}>{t("Admin dashboard", "පරිපාලක පුවරුව")}</NavLink>}
-              {account ? <ProfileLink account={account} profilePicture={profilePicture}/> : <><Link to="/register" className={`${headerBtn.primary} ml-3`}>{t("Create account")}</Link><NavLink to="/login" data-nav-item className={navLinkClass}>{t("Sign in")}</NavLink></>}
-              <button type="button" onClick={() => setLanguage(language === "en" ? "si" : "en")} className="ml-2 rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-blue-800 transition-colors duration-200 hover:bg-blue-50 active:scale-95" aria-label={language === "en" ? "Switch to Sinhala" : "Switch to English"}>{language === "en" ? "සිංහල" : "English"}</button>
+              <InteractiveNav
+                label="Main"
+                wrapperClassName={navDockClass}
+                className="justify-end gap-1"
+              >
+                {PUBLIC_LINKS.map((l) => (
+                  <NavLink key={l.to} to={l.to} data-nav-item className={navLinkClass}>
+                    {t(l.label)}
+                  </NavLink>
+                ))}
+                <NavLink to="/contact" data-nav-item className={navLinkClass}>
+                  {t("Contact us")}
+                </NavLink>
+                {account?.role === "admin" && (
+                  <NavLink to="/admin" data-nav-item className={navLinkClass}>
+                    {t("Admin dashboard", "පරිපාලක පුවරුව")}
+                  </NavLink>
+                )}
+              </InteractiveNav>
+              <div className="flex items-center gap-2">
+                {account ? (
+                  <ProfileLink account={account} profilePicture={profilePicture} />
+                ) : (
+                  <SignInButton />
+                )}
+                <LanguageSwitch />
+              </div>
             </>
           )}
-        </InteractiveNav>
+        </div>
 
         <button
           type="button"
@@ -136,25 +236,65 @@ function PublicHeader({ children }) {
           aria-label={open ? "Close menu" : "Open menu"}
           aria-expanded={open}
           aria-controls="mobile-nav"
-          className="-mr-2 rounded-md p-2 text-slate-700 transition-colors duration-200 hover:bg-slate-100 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 md:hidden"
+          className="-mr-1 rounded-xl border border-slate-200/80 bg-white/70 p-2 text-slate-700 shadow-2xs transition-colors duration-200 hover:bg-white active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 md:hidden"
         >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
             {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
           </svg>
         </button>
       </div>
 
       {open && (
-        <nav id="mobile-nav" aria-label="Main" className="header-mobile-menu absolute inset-x-0 top-full border-b border-slate-200 bg-white px-5 pb-5 pt-2 shadow-lg md:hidden">
+        <nav
+          id="mobile-nav"
+          aria-label="Main"
+          className="header-mobile-menu absolute inset-x-0 top-full border-b border-slate-200/80 bg-white/80 px-5 pb-5 pt-3 shadow-xl backdrop-blur-md supports-[backdrop-filter]:bg-white/70 md:hidden"
+        >
           {children ?? (
             <div className="flex flex-col gap-1">
               {PUBLIC_LINKS.map((l, index) => (
-                <NavLink key={l.to} to={l.to} style={{ animationDelay: `${index * 35}ms` }} className={`${mobileLinkClass} header-mobile-item`}>{t(l.label)}</NavLink>
+                <NavLink
+                  key={l.to}
+                  to={l.to}
+                  style={{ animationDelay: `${index * 35}ms` }}
+                  className={`${mobileLinkClass} header-mobile-item`}
+                >
+                  {t(l.label)}
+                </NavLink>
               ))}
-              <NavLink to="/contact" style={{ animationDelay: `${PUBLIC_LINKS.length * 35}ms` }} className={`${mobileLinkClass} header-mobile-item`}>{t("Contact us")}</NavLink>
-              {account?.role === "admin" && <NavLink to="/admin" style={{ animationDelay: `${(PUBLIC_LINKS.length + 1) * 35}ms` }} className={`${mobileLinkClass} header-mobile-item`}>{t("Admin dashboard", "පරිපාලක පුවරුව")}</NavLink>}
-              {account ? <ProfileLink account={account} profilePicture={profilePicture} mobile/> : <Link to="/register" className={`${headerBtn.primary} mt-3 h-11 text-base`}>{t("Create account")}</Link>}
-              <button type="button" onClick={() => setLanguage(language === "en" ? "si" : "en")} className="mt-3 h-11 rounded-md border border-slate-300 px-4 text-left font-semibold text-blue-800 transition-colors duration-200 hover:bg-blue-50 active:scale-[.99]">{language === "en" ? "සිංහල" : "English"}</button>
+              <NavLink
+                to="/contact"
+                style={{ animationDelay: `${PUBLIC_LINKS.length * 35}ms` }}
+                className={`${mobileLinkClass} header-mobile-item`}
+              >
+                {t("Contact us")}
+              </NavLink>
+              {account?.role === "admin" && (
+                <NavLink
+                  to="/admin"
+                  style={{ animationDelay: `${(PUBLIC_LINKS.length + 1) * 35}ms` }}
+                  className={`${mobileLinkClass} header-mobile-item`}
+                >
+                  {t("Admin dashboard", "පරිපාලක පුවරුව")}
+                </NavLink>
+              )}
+              <div className="mt-3 flex flex-col gap-2.5 border-t border-slate-200/80 pt-3">
+                {account ? (
+                  <ProfileLink account={account} profilePicture={profilePicture} mobile />
+                ) : (
+                  <SignInButton mobile />
+                )}
+                <LanguageSwitch mobile />
+              </div>
             </div>
           )}
         </nav>
@@ -164,37 +304,80 @@ function PublicHeader({ children }) {
 }
 
 function DashboardHeader({ subtitle = "Administrator dashboard", children }) {
-  const { language, setLanguage, t } = useLanguage();
+  const { t } = useLanguage();
   const { account, profilePicture } = useProfileSummary();
   const scrolled = useHeaderScrolled();
   return (
-    <header className={`sticky top-0 z-40 border-b border-slate-200 bg-white transition-[box-shadow,background-color] duration-300 ${scrolled ? "shadow-md shadow-slate-900/10" : "shadow-none"}`}>
-      <div className={`mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 px-5 transition-[min-height,padding] duration-300 motion-reduce:transition-none ${scrolled ? "min-h-14 gap-y-2 py-1.5" : "min-h-16 gap-y-3 py-3"}`}>
+    <header className={headerShellClass(scrolled)}>
+      <HeaderAccentBar />
+      <div
+        className={`mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 px-5 transition-[min-height,padding] duration-300 motion-reduce:transition-none ${scrolled ? "min-h-14 gap-y-2 py-2" : "min-h-[4.4rem] gap-y-3 py-2.5"
+          }`}
+      >
         <Brand to="/admin" subtitle={t(subtitle)} />
-        <InteractiveNav label="Administrator navigation" className="gap-2"><NavLink to="/admin" end data-nav-item className={navLinkClass}>{t("Dashboard", "පුවරුව")}</NavLink><NavLink to="/admin/site-content" data-nav-item className={navLinkClass}>{t("Site management", "අඩවි කළමනාකරණය")}</NavLink>{children}<button type="button" onClick={() => setLanguage(language === "en" ? "si" : "en")} className="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-blue-800 transition-colors duration-200 hover:bg-blue-50 active:scale-95">{language === "en" ? "සිංහල" : "English"}</button>{account && <ProfileLink account={account} profilePicture={profilePicture}/>}</InteractiveNav>
+            <div className="flex flex-wrap items-center gap-3">
+              <InteractiveNav
+                label="Administrator navigation"
+                wrapperClassName={navDockClass}
+                className="gap-1"
+              >
+                <NavLink to="/admin" end data-nav-item className={navLinkClass}>
+                  {t("Dashboard", "පුවරුව")}
+                </NavLink>
+                <NavLink to="/admin/site-content" data-nav-item className={navLinkClass}>
+                  {t("Site management", "අඩවි කළමනාකරණය")}
+                </NavLink>
+                {children}
+              </InteractiveNav>
+              <div className="flex items-center gap-2">
+                <LanguageSwitch />
+                {account && <ProfileLink account={account} profilePicture={profilePicture} />}
+              </div>
+          </div>
       </div>
     </header>
   );
 }
 
-function WorkspaceHeader({ onBrandClick, children }) {
-  const { language, setLanguage, t } = useLanguage();
+function WorkspaceHeader({ onBrandClick, actions, onSignOut, children }) {
+  const { t } = useLanguage();
   const { account, profilePicture } = useProfileSummary();
   const scrolled = useHeaderScrolled();
   return (
-    <header className={`sticky top-0 z-40 border-b border-slate-200 bg-white text-slate-800 transition-[box-shadow,background-color] duration-300 ${scrolled ? "shadow-md shadow-slate-900/10" : "shadow-sm"}`}>
-      <div className={`flex flex-wrap items-center justify-between gap-x-6 px-5 transition-[min-height,padding] duration-300 motion-reduce:transition-none ${scrolled ? "min-h-14 gap-y-2 py-1.5" : "min-h-16 gap-y-3 py-3"}`}>
-        <Brand to="/admin/documents" subtitle={t("Review workspace", "සමාලෝචන අවකාශය")} onClick={onBrandClick} />
-        <InteractiveNav label="Workspace" className="gap-2 text-sm"><NavLink to="/admin" data-nav-item className={navLinkClass}>{t("Dashboard", "පුවරුව")}</NavLink>{children}<button type="button" onClick={() => setLanguage(language === "en" ? "si" : "en")} className="rounded-md border border-slate-300 px-3 py-2 font-semibold text-blue-800 transition-colors duration-200 hover:bg-blue-50 active:scale-95">{language === "en" ? "සිංහල" : "English"}</button>{account && <ProfileLink account={account} profilePicture={profilePicture}/>}</InteractiveNav>
+    <header className={`${headerShellClass(scrolled)} text-slate-800`}>
+      <HeaderAccentBar />
+      <div
+        className={`mx-auto flex max-w-screen-2xl flex-wrap items-center justify-between gap-x-6 px-5 transition-[min-height,padding] duration-300 motion-reduce:transition-none ${
+          scrolled ? "min-h-14 gap-y-2 py-2" : "min-h-[4.4rem] gap-y-3 py-2.5"
+        }`}
+      >
+        <Brand
+          to="/admin/documents"
+          subtitle={t("Review workspace", "සමාලෝචන අවකාශය")}
+          onClick={onBrandClick}
+        />
+        <nav aria-label="Workspace" className="flex flex-wrap items-center gap-2">
+          <Link to="/admin" className={headerBtn.primary}>
+            {t("Dashboard", "පුවරුව")}
+          </Link>
+          {children}
+          {actions}
+          <LanguageSwitch />
+          {onSignOut && <SignOutButton onClick={onSignOut} />}
+          {account && <ProfileLink account={account} profilePicture={profilePicture} />}
+        </nav>
       </div>
     </header>
   );
 }
 
-export default function Header({ variant = "public", subtitle, onBrandClick, children }) {
+export default function Header({ variant = "public", subtitle, onBrandClick, actions, onSignOut, children }) {
   switch (variant) {
-    case "workspace": return <WorkspaceHeader onBrandClick={onBrandClick}>{children}</WorkspaceHeader>;
-    case "dashboard": return <DashboardHeader subtitle={subtitle}>{children}</DashboardHeader>;
-    default: return <PublicHeader>{children}</PublicHeader>;
+    case "workspace":
+      return <WorkspaceHeader onBrandClick={onBrandClick} actions={actions} onSignOut={onSignOut}>{children}</WorkspaceHeader>;
+    case "dashboard":
+      return <DashboardHeader subtitle={subtitle}>{children}</DashboardHeader>;
+    default:
+      return <PublicHeader>{children}</PublicHeader>;
   }
 }
