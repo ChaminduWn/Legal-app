@@ -76,7 +76,7 @@ def my_posts(account: dict = Depends(get_current_user)):
 def admin_posts(kind: str, status: str | None = None):
     if kind not in {"blog", "news", "advertisement"}:
         raise HTTPException(status_code=400, detail="Unknown content type.")
-    if status and status not in {"pending", "published", "rejected"}:
+    if status and status not in {"pending", "published", "rejected", "scheduled"}:
         raise HTTPException(status_code=400, detail="Unknown review status.")
     return list_admin_posts(get_settings().legal_ai_database, kind, status)
 

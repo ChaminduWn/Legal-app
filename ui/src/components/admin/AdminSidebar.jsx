@@ -15,6 +15,9 @@ const NAV = [
   { to: "/admin/documents", en: "Document review", si: "ලේඛන සමාලෝචනය", d: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6" },
   { to: "/admin/users", en: "User management", si: "පරිශීලක කළමනාකරණය", d: "M16 20v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M20 20v-2a4 4 0 0 0-3-3.9" },
   { to: "/admin/site-content", en: "Site management", si: "අඩවි කළමනාකරණය", d: "M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9S14.500 18.300 12 21c-2.500-2.700-3.800-5.700-3.800-9S9.500 5.700 12 3" },
+  { to: "/admin/blog", en: "Blog management", si: "බ්ලොග් කළමනාකරණය", d: "M4 5h16v14H4zM8 9h8M8 13h6" },
+  { to: "/admin/news", en: "News management", si: "පුවත් කළමනාකරණය", d: "M4 5h16v14H4zM8 9h8M8 13h6" },
+  { to: "/admin/student-support", en: "Student support", si: "ශිෂ්‍ය සහාය", d: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0" },
 ];
 
 // Desktop rail (dark blue sidebar): blue-only accents.
@@ -76,6 +79,7 @@ export function AdminShell({ children, actions }) {
               <span className="block truncate text-xs text-blue-200/70">{account?.email}</span>
             </span>
           </Link>
+          <SignOutButton onClick={logout} className="mt-2 w-full" />
         </div>
       </aside>
 
@@ -85,7 +89,7 @@ export function AdminShell({ children, actions }) {
           <div className="ml-auto flex flex-wrap items-center gap-2">
             {actions}
             <LanguageSwitch />
-            <SignOutButton onClick={logout} />
+            {account && <Link to="/account" className="lg:hidden"><AccountAvatar account={account} profilePicture={profilePicture} /></Link>}
           </div>
           <AdminSidebar />
         </header>

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import SiteLayout from "../components/layout/SiteLayout.jsx";
 import { getJson } from "../api/client.js";
 import useLanguage from "../hooks/useLanguage.jsx";
-import { button, panel, primary } from "../shared/classes.js";
+import { panel } from "../shared/classes.js";
 
 const pageText = {
   news: { title: ["News", "පුවත්"], intro: ["Updates and announcements from Neethi.", "නීති වෙතින් යාවත්කාලීන සහ නිවේදන."] },
@@ -18,7 +18,7 @@ export default function EditorialListPage({ kind }) {
   const text = pageText[kind];
   const target = post => kind === "blog" ? `/blog/${post.slug}` : `/content/${kind}/${post.slug}`;
   return <SiteLayout><main className="mx-auto max-w-6xl px-5 py-12">
-    <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-blue-700">Neethi</p><h1 className="mt-2 font-serif text-4xl font-bold text-slate-950">{t(...text.title)}</h1><p className="mt-3 max-w-2xl text-slate-600">{t(...text.intro)}</p></div>{kind === "blog" && <div className="flex gap-2"><Link to="/blog/write" className={primary}>{t("Write a post", "ලිපියක් ලියන්න")}</Link><Link to="/blog/mine" className={button}>{t("My submissions", "මගේ ඉදිරිපත් කිරීම්")}</Link></div>}</div>
+    <div><p className="text-xs font-bold uppercase tracking-[.18em] text-blue-700">Neethi</p><h1 className="mt-2 font-serif text-4xl font-bold text-slate-950">{t(...text.title)}</h1><p className="mt-3 max-w-2xl text-slate-600">{t(...text.intro)}</p></div>
     {error && <p role="alert" className="mt-6 rounded-lg bg-red-50 p-4 text-red-800">{error}</p>}
     {!error && !posts.length && <section className={`${panel} mt-8 py-14 text-center text-slate-600`}>{t("Nothing has been published here yet.", "මෙහි තවම කිසිවක් පළ කර නැත.")}</section>}
     <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">{posts.map(post => <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm" key={post.id}>

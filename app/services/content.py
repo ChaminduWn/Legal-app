@@ -42,6 +42,21 @@ def initialize_content(connection) -> None:
         )
     """)
     connection.execute("CREATE INDEX IF NOT EXISTS idx_editorial_posts_public ON editorial_posts(kind, status, published_at)")
+    for index, statement in enumerate((
+        "ALTER TABLE editorial_posts ADD COLUMN rejection_reason TEXT",
+        "ALTER TABLE editorial_posts ADD COLUMN scheduled_at TEXT",
+    )):
+        savepoint = f"content_schema_change_{index}"
+        connection.execute(f"SAVEPOINT {savepoint}")
+        try:
+            connection.execute(statement)
+            connection.execute(f"RELEASE SAVEPOINT {savepoint}")
+        except Exception:
+            # PostgreSQL aborts the active transaction after a duplicate-column
+            # error. Roll back only this optional migration step so startup can
+            # continue and the remaining schema can still be initialized.
+            connection.execute(f"ROLLBACK TO SAVEPOINT {savepoint}")
+            connection.execute(f"RELEASE SAVEPOINT {savepoint}")
     connection.execute("""
         CREATE TABLE IF NOT EXISTS content_assets (
             id TEXT PRIMARY KEY,
@@ -105,7 +120,7 @@ def _select_posts(database: Path, clause: str, args: tuple = ()) -> list[dict]:
 
 
 def list_public_posts(database: Path, kind: str) -> list[dict]:
-    return _select_posts(database, "p.kind=? AND p.status='published'", (kind,))
+    return _select_posts(database, "p.kind=? AND ((p.status='published') OR (p.status='scheduled' AND p.scheduled_at <= ?))", (kind, datetime.now(UTC).isoformat()))
 
 
 def list_admin_posts(database: Path, kind: str, status: str | None = None) -> list[dict]:
@@ -123,12 +138,14 @@ def create_post(database: Path, kind: str, values: dict, author: dict) -> dict:
     post_id = str(uuid4())
     slug_base = re.sub(r"[^a-z0-9]+", "-", values["heading"].lower()).strip("-")[:100] or "post"
     slug = f"{slug_base}-{post_id[:8]}"
-    status = "pending" if kind == "blog" else "published"
+    requested_status = values.get("status")
+    status = "pending" if kind == "blog" else (requested_status if requested_status in {"published", "scheduled"} else "published")
+    scheduled_at = values.get("scheduled_at") if status == "scheduled" else None
     with connect(database) as conn:
         conn.execute("""
-            INSERT INTO editorial_posts(id,slug,kind,category,heading,subheading,excerpt,body,author_id,author_name,video_url,external_url,status,created_at,updated_at,published_at)
-            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-        """, (post_id, slug, kind, values["category"].strip(), values["heading"].strip(), values.get("subheading"), values.get("excerpt", "").strip(), values["body"].strip(), author["id"], author["display_name"], values.get("video_url"), values.get("external_url"), status, now, now, now if status == "published" else None))
+            INSERT INTO editorial_posts(id,slug,kind,category,heading,subheading,excerpt,body,author_id,author_name,video_url,external_url,status,created_at,updated_at,published_at,rejection_reason,scheduled_at)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        """, (post_id, slug, kind, values["category"].strip(), values["heading"].strip(), values.get("subheading"), values.get("excerpt", "").strip(), values["body"].strip(), author["id"], author["display_name"], values.get("video_url"), values.get("external_url"), status, now, now, now if status == "published" else None, None, scheduled_at))
     return get_post_by_id(database, post_id)
 
 
@@ -149,10 +166,11 @@ def update_post(database: Path, post_id: str, values: dict, *, force_status: str
     now = datetime.now(UTC).isoformat()
     status = force_status if force_status is not None else (values.get("status") or existing["status"])
     published_at = existing["published_at"] or (now if status == "published" else None)
+    scheduled_at = values.get("scheduled_at", existing.get("scheduled_at")) if status == "scheduled" else None
     with connect(database) as conn:
         conn.execute("""
-            UPDATE editorial_posts SET category=?, heading=?, subheading=?, excerpt=?, body=?, video_url=?, external_url=?, status=?, updated_at=?, published_at=? WHERE id=?
-        """, (values.get("category", existing["category"]), values.get("heading", existing["heading"]), values.get("subheading", existing["subheading"]), values.get("excerpt", existing["excerpt"]), values.get("body", existing["body"]), values.get("video_url", existing["video_url"]), values.get("external_url", existing["external_url"]), status, now, published_at if status == "published" else None, post_id))
+            UPDATE editorial_posts SET category=?, heading=?, subheading=?, excerpt=?, body=?, video_url=?, external_url=?, status=?, updated_at=?, published_at=?, rejection_reason=?, scheduled_at=? WHERE id=?
+        """, (values.get("category", existing["category"]), values.get("heading", existing["heading"]), values.get("subheading", existing["subheading"]), values.get("excerpt", existing["excerpt"]), values.get("body", existing["body"]), values.get("video_url", existing["video_url"]), values.get("external_url", existing["external_url"]), status, now, published_at if status == "published" else None, values.get("rejection_reason", existing.get("rejection_reason")) if status == "rejected" else None, scheduled_at, post_id))
     return get_post_by_id(database, post_id)
 
 

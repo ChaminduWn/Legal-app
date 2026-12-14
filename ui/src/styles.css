@@ -184,3 +184,138 @@ html[lang="si"] body {
     scroll-behavior: auto !important;
   }
 }
+
+/* ===== Neethi cosmic theme (no gold, no ember) =====
+   Added below your original styles */
+
+@theme {
+  --color-blue-50: #eef8fb;
+  --color-blue-100: #d9eff5;
+  --color-blue-200: #b4e0ec;
+  --color-blue-300: #7fcbdc;
+  --color-blue-400: #3fb0cf;
+  --color-blue-500: #2b7bbf;
+  --color-blue-600: #1f6aa8;
+  --color-blue-700: #17558c;
+  --color-blue-800: #14336b;
+  --color-blue-900: #0f2750;
+  --color-blue-950: #07101f;
+  --color-brand: #14336b;
+}
+
+:root {
+  --space: #07101f;
+  --indigo: #14336b;
+  --azure: #2b7bbf;
+  --teal: #3fd0cf;
+  --logo-bg: #14336b;
+}
+
+/* ---------- Hero: night sky ---------- */
+.home-hero {
+  border-color: var(--indigo);
+  background:
+    radial-gradient(ellipse at 90% 25%, rgba(63,208,207,.5), transparent 45%),
+    radial-gradient(ellipse at 45% 90%, rgba(43,123,191,.5), transparent 50%),
+    linear-gradient(160deg, var(--space), var(--indigo) 65%, var(--space));
+}
+
+/* Let the stars disappear completely before returning. The 6-second cycle
+   includes a full 2 seconds with no stars visible. */
+.home-hero::after {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  content: "";
+  background:
+    radial-gradient(1px 1px at 20px 30px, #fff, transparent) 0 0 / 130px 130px,
+    radial-gradient(1px 1px at 90px 80px, #9fe8ee, transparent) 0 0 / 190px 170px;
+  animation: starfield-cycle 24s ease-in-out infinite;
+}
+
+@keyframes starfield-cycle {
+  0%, 20% { opacity: 1; }
+  35%, 68% { opacity: 0; }
+  83%, 100% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero::after { animation: none; }
+}
+
+/* Light text on the dark hero (the question box stays white) */
+.home-hero .max-w-6xl > div:first-child :is(h1 span, p, li, button, svg) { color: #eaf3ff; }
+.home-hero h1 span + span { color: var(--teal) !important; }
+.home-hero .max-w-6xl > div:first-child > span:first-child { background: var(--teal); }
+.home-hero .mb-5 > p,
+.home-hero .ask-ring + button,
+.home-hero .ask-ring + button span { color: #cfe4ff; }
+
+/* Match the compact composition intended for the desktop 100% view. */
+@media (min-width: 1024px) {
+  .home-hero > .relative.mx-auto {
+    zoom: 0.9;
+  }
+}
+
+/* Situation chips */
+.home-hero button.rounded-full:not(form button) {
+  border: 1px solid rgba(63,208,207,.6);
+  background: linear-gradient(135deg, var(--indigo), var(--azure));
+}
+.home-hero button.rounded-full:not(form button):hover {
+  background: linear-gradient(135deg, var(--azure), #1f8f9e);
+  box-shadow: none;
+  transform: none;
+}
+.home-hero button.rounded-full:not(form button):focus-visible { outline-color: var(--teal); }
+
+.ribbon path { fill: var(--teal); fill-opacity: .18; }
+
+/* ---------- Gradients in header, question box, explore panel ---------- */
+[class*="from-[#151b54]"] {
+  background-image: linear-gradient(100deg, var(--space), var(--indigo) 55%, #1f6aa8) !important;
+}
+header [class*="h-[3px]"] {
+  background-image: linear-gradient(90deg, var(--indigo), var(--azure), var(--teal)) !important;
+}
+[class~="bg-[#151b54]"] { background-color: var(--space); }
+
+/* Header */
+header { border-color: rgba(43,123,191,.4); }
+header button.bg-black { background: var(--space); --tw-ring-color: var(--azure); }
+header button.bg-black:hover { background: var(--indigo); }
+
+/* ---------- Replace every gold / amber accent with teal ---------- */
+:is(main, header) [class*="bg-amber"] { background-color: var(--teal); box-shadow: 0 0 8px var(--teal); }
+:is(main, header) [class*="text-amber"] { color: var(--teal); }
+circle[fill="#fbbf24"] { fill: var(--teal); }
+
+/* ---------- Question form ---------- */
+[class~="bg-[#182445]"] { background-image: linear-gradient(100deg, var(--indigo), #1f6aa8); }
+[class~="bg-[#243454]"]:not(:disabled) { background-image: linear-gradient(100deg, var(--indigo), var(--azure)); }
+
+/* ---------- Cosmic animations ---------- */
+.home-hero { overflow: clip; }
+.home-hero > .max-w-6xl { z-index: 1; }
+
+/* Twinkling stars */
+.home-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(2px 2px at 40px 60px, #fff, transparent) 0 0 / 230px 210px,
+    radial-gradient(1.5px 1.5px at 120px 20px, #9fe8ee, transparent) 0 0 / 170px 190px;
+  animation: twinkle 3.5s ease-in-out infinite alternate;
+}
+@keyframes twinkle { from { opacity: .15; } to { opacity: 1; } }
+
+/* Breathing glow around the question box */
+.ask-ring > section { animation: cosmic-glow 4s ease-in-out infinite alternate; }
+@keyframes cosmic-glow {
+  from { box-shadow: 0 0 12px rgba(63, 208, 207, .2); }
+  to { box-shadow: 0 0 42px rgba(63, 208, 207, .55); }
+}

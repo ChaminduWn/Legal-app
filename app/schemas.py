@@ -269,6 +269,8 @@ class ContentPostCreate(BaseModel):
     body: str = Field(min_length=20, max_length=50000)
     video_url: str | None = Field(default=None, max_length=2000)
     external_url: str | None = Field(default=None, max_length=2000)
+    status: Literal["pending", "published", "scheduled"] | None = None
+    scheduled_at: str | None = None
 
 
 class ContentPostUpdate(BaseModel):
@@ -279,7 +281,9 @@ class ContentPostUpdate(BaseModel):
     body: str = Field(min_length=20, max_length=50000)
     video_url: str | None = Field(default=None, max_length=2000)
     external_url: str | None = Field(default=None, max_length=2000)
-    status: Literal["pending", "published", "rejected"] | None = None
+    status: Literal["pending", "published", "rejected", "scheduled"] | None = None
+    rejection_reason: str | None = Field(default=None, max_length=2000)
+    scheduled_at: str | None = None
 
 
 class PostCommentCreate(BaseModel):

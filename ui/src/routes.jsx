@@ -18,6 +18,9 @@ import BlogWritePage from "./pages/BlogWritePage.jsx";
 import MyPostsPage from "./pages/MyPostsPage.jsx";
 import StudentSupportPage from "./pages/StudentSupportPage.jsx";
 import ContentManagementPage from "./pages/admin/ContentManagementPage.jsx";
+import BlogManagementPage from "./pages/admin/BlogManagementPage.jsx";
+import NewsManagementPage from "./pages/admin/NewsManagementPage.jsx";
+import StudentSupportManagementPage from "./pages/admin/StudentSupportManagementPage.jsx";
 import UserManagementPage from "./pages/admin/UserManagementPage.jsx";
 
 // FastAPI serves the React entry point for these client-side routes.
@@ -46,6 +49,9 @@ export function RouteView() {
     <Route path="/admin/documents" element={<DocumentsPage/>}/>
     <Route path="/admin/site-content" element={<SiteManagementPage/>}/>
     <Route path="/admin/content" element={<ContentManagementPage/>}/>
+    <Route path="/admin/blog" element={<BlogManagementPage/>}/>
+    <Route path="/admin/news" element={<NewsManagementPage/>}/>
+    <Route path="/admin/student-support" element={<StudentSupportManagementPage/>}/>
     <Route path="*" element={<NotFoundPage/>}/>
   </Routes>;
 }

@@ -29,7 +29,7 @@ export default function QuestionForm({
   return (
     <section className="overflow-hidden rounded-2xl border-2 border-[#151b54]/20 bg-white shadow-[0_22px_60px_-15px_rgba(21,27,84,0.22),0_4px_16px_-4px_rgba(21,27,84,0.08)] ring-1 ring-[#151b54]/5">
       <form onSubmit={onSubmit}>
-        <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-[#151b54] via-[#1d2770] to-[#2e4097] px-5 py-3.5 text-white">
+        <div className="flex items-center justify-between gap-3 bg-[#182445] px-5 py-3.5 text-white">
           <label
             htmlFor="question"
             className="flex items-center gap-2.5 text-sm font-semibold tracking-wide text-white"
@@ -76,7 +76,7 @@ export default function QuestionForm({
               onClick={() =>
                 setQuestion(example.query || example.desc || example.title)
               }
-              className="rounded-full border border-slate-300/90 bg-white px-3 py-1 text-xs font-medium text-slate-700 shadow-2xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[#151b54] hover:bg-[#151b54] hover:text-white hover:shadow-sm active:translate-y-0"
+              className="rounded-full border border-slate-300/90 bg-white px-3 py-1 text-xs font-medium text-slate-700 shadow-2xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[#3fd0cf] hover:bg-gradient-to-r hover:from-[#14336b] hover:to-[#2b7bbf] hover:text-white hover:shadow-md active:translate-y-0"
             >
               {example.title}
             </button>
@@ -98,7 +98,7 @@ export default function QuestionForm({
           </label>
           <button
             disabled={!canSubmit}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#151b54] via-[#223082] to-[#2e4097] px-5 text-sm font-semibold text-white shadow-md shadow-[#151b54]/25 transition-all duration-200 hover:-translate-y-0.5 hover:from-[#1b246e] hover:to-[#3c50b3] hover:shadow-lg hover:shadow-[#151b54]/30 active:translate-y-0 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:translate-y-0 disabled:cursor-not-allowed disabled:bg-none disabled:bg-slate-800/85 disabled:text-slate-200 disabled:shadow-none disabled:opacity-75"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-white/10 bg-[#243454] px-5 text-sm font-semibold text-white shadow-md shadow-[#080d1c]/25 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#304568] hover:shadow-lg hover:shadow-[#080d1c]/30 active:translate-y-0 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:translate-y-0 disabled:cursor-not-allowed disabled:bg-slate-800/85 disabled:text-slate-200 disabled:shadow-none disabled:opacity-75"
           >
             <span>
               {busy

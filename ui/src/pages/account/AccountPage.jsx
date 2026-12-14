@@ -6,6 +6,7 @@ import useAuth from "../../hooks/useAuth.js";
 import useLanguage from "../../hooks/useLanguage.jsx";
 import { notifyProfileUpdated } from "../../hooks/useProfileSummary.js";
 import { getJson, postForm, postJson, putJson } from "../../api/client.js";
+import { AdminShell } from "../../components/admin/AdminSidebar.jsx";
 
 export default function AccountPage() {
   const auth = useAuth(); const account = auth.account; const { t, language, setLanguage } = useLanguage();
@@ -21,7 +22,8 @@ export default function AccountPage() {
   const update = (key, value) => setProfile(current => ({ ...current, [key]: value }));
   const usernameChangedAt = profile.username_changed_at ? new Date(profile.username_changed_at) : null;
   const usernameAvailableAt = usernameChangedAt ? new Date(usernameChangedAt.getTime() + 30 * 86400000) : null;
-  return <SiteLayout><main className="mx-auto max-w-3xl px-5 py-12">
+  const Shell = account?.role === "admin" ? AdminShell : SiteLayout;
+  return <Shell><main className="mx-auto max-w-3xl px-5 py-12">
     <a className="text-sm font-medium text-blue-700 hover:underline" href="/home">{t("Back to the legal guide", "නීති මාර්ගෝපදේශය වෙත ආපසු")}</a>
     <section className={`${panel} mt-5`}>
       <div className="flex items-center gap-4">
@@ -56,5 +58,5 @@ export default function AccountPage() {
         <button className={button} onClick={logout}>{t("Sign out", "ඉවත් වන්න")}</button>
       </div>
     </section>
-  </main></SiteLayout>;
+  </main></Shell>;
 }

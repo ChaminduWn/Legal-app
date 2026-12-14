@@ -26,7 +26,7 @@ export default function ToastHost() {
 
   if (!toast) return null;
   const isError = toast.type === "error";
-  return <div role={isError ? "alert" : "status"} aria-live={isError ? "assertive" : "polite"} className={`fixed bottom-5 right-5 z-[100] flex max-w-md items-start gap-3 rounded-xl px-4 py-3 text-sm font-medium text-white shadow-xl ${isError ? "bg-red-800" : "bg-slate-950"}`}>
+  return <div role={isError ? "alert" : "status"} aria-live={isError ? "assertive" : "polite"} className={`fixed right-5 top-20 z-[100] flex max-w-md items-start gap-3 rounded-xl px-4 py-3 text-sm font-medium text-white shadow-xl ${isError ? "bg-red-800" : "bg-slate-950"}`}>
     <span aria-hidden="true" className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-xs ${isError ? "bg-white/15" : "bg-emerald-500/30"}`}>{isError ? "!" : "✓"}</span>
     <span>{toast.message}</span>
     <button type="button" className="ml-2 rounded px-1 text-white/70 hover:text-white" aria-label="Dismiss notification" onClick={() => setToast(null)}>×</button>

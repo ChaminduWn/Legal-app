@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import Brand from "./Brand.jsx";
 import useLanguage from "../../hooks/useLanguage.jsx";
 import useProfileSummary from "../../hooks/useProfileSummary.js";
+import useAuth from "../../hooks/useAuth.js";
 
 const base =
   "inline-flex h-9.5 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 text-sm font-semibold transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-50";
@@ -135,19 +136,14 @@ function InteractiveNav({ label, children, className = "", wrapperClassName = ""
 
 function ProfileLink({ account, profilePicture, mobile = false }) {
   const { t } = useLanguage();
+  const auth = useAuth();
   const [photoFailed, setPhotoFailed] = useState(false);
+  const [open, setOpen] = useState(false);
   useEffect(() => setPhotoFailed(false), [profilePicture]);
+  async function logout() { await auth.signOut(); location.assign("/home"); }
   return (
-    <Link
-      to="/account"
-      aria-label={t("Open profile", "පැතිකඩ විවෘත කරන්න")}
-      title={t("Profile", "පැතිකඩ")}
-      className={`${
-        mobile
-          ? "h-11 w-full justify-start gap-2.5 rounded-xl px-2 text-sm font-semibold text-slate-700 hover:bg-blue-50/70"
-          : "h-9.5 w-9.5 justify-center rounded-full hover:opacity-90"
-      } inline-flex items-center transition-opacity duration-200`}
-    >
+    <div className={`relative ${mobile ? "w-full" : ""}`}>
+      <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-haspopup="menu" aria-label={t("Open profile menu", "පැතිකඩ මෙනුව විවෘත කරන්න")} title={t("Profile", "පැතිකඩ")} className={`${mobile ? "h-11 w-full justify-start gap-2.5 rounded-xl px-2 text-sm font-semibold text-slate-700 hover:bg-blue-50/70" : "h-9.5 w-9.5 justify-center rounded-full hover:opacity-90"} inline-flex items-center transition-opacity duration-200`}>
       {profilePicture && !photoFailed ? (
         <img
           src={profilePicture}
@@ -164,7 +160,12 @@ function ProfileLink({ account, profilePicture, mobile = false }) {
         </span>
       )}
       {mobile && <span>{t("Profile", "පැතිකඩ")}</span>}
-    </Link>
+      </button>
+      {open && <div role="menu" className={`absolute right-0 z-50 mt-2 w-48 rounded-xl border border-slate-200 bg-white p-1.5 text-sm shadow-xl ${mobile ? "left-0 right-auto" : ""}`}>
+        <Link to="/account" role="menuitem" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2 text-slate-700 hover:bg-blue-50">{t("Profile settings", "පැතිකඩ සැකසුම්")}</Link>
+        <button type="button" role="menuitem" onClick={logout} className="block w-full rounded-lg px-3 py-2 text-left text-red-700 hover:bg-red-50">{t("Sign out", "ඉවත් වන්න")}</button>
+      </div>}
+    </div>
   );
 }
 
@@ -219,12 +220,12 @@ function PublicHeader({ children }) {
                 )}
               </InteractiveNav>
               <div className="flex items-center gap-2">
+                <LanguageSwitch />
                 {account ? (
                   <ProfileLink account={account} profilePicture={profilePicture} />
                 ) : (
                   <SignInButton />
                 )}
-                <LanguageSwitch />
               </div>
             </>
           )}
@@ -341,7 +342,6 @@ function DashboardHeader({ subtitle = "Administrator dashboard", children }) {
 
 function WorkspaceHeader({ onBrandClick, actions, onSignOut, children }) {
   const { t } = useLanguage();
-  const { account, profilePicture } = useProfileSummary();
   const scrolled = useHeaderScrolled();
   return (
     <header className={`${headerShellClass(scrolled)} text-slate-800`}>
@@ -363,8 +363,6 @@ function WorkspaceHeader({ onBrandClick, actions, onSignOut, children }) {
           {children}
           {actions}
           <LanguageSwitch />
-          {onSignOut && <SignOutButton onClick={onSignOut} />}
-          {account && <ProfileLink account={account} profilePicture={profilePicture} />}
         </nav>
       </div>
     </header>
