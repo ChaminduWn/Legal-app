@@ -10,6 +10,7 @@ export function notifyProfileUpdated() {
 
 export default function useProfileSummary() {
   const [account, setAccount] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [profilePicture, setProfilePicture] = useState("");
 
   const load = useCallback(async () => {
@@ -19,6 +20,7 @@ export default function useProfileSummary() {
       setAccount(current);
       if (!current) {
         setProfilePicture("");
+        setLoading(false);
         return;
       }
       try {
@@ -28,9 +30,11 @@ export default function useProfileSummary() {
       } catch {
         setProfilePicture("");
       }
+      setLoading(false);
     } catch {
       setAccount(null);
       setProfilePicture("");
+      setLoading(false);
     }
   }, []);
 
@@ -40,5 +44,5 @@ export default function useProfileSummary() {
     return () => window.removeEventListener(PROFILE_UPDATED_EVENT, load);
   }, [load]);
 
-  return { account, profilePicture };
+  return { account, profilePicture, loading };
 }

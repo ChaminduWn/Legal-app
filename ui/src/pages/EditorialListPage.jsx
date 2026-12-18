@@ -18,7 +18,7 @@ export default function EditorialListPage({ kind }) {
   const text = pageText[kind];
   const target = post => kind === "blog" ? `/blog/${post.slug}` : `/content/${kind}/${post.slug}`;
   return <SiteLayout><main className="mx-auto max-w-6xl px-5 py-12">
-    <div><p className="text-xs font-bold uppercase tracking-[.18em] text-blue-700">Neethi</p><h1 className="mt-2 font-serif text-4xl font-bold text-slate-950">{t(...text.title)}</h1><p className="mt-3 max-w-2xl text-slate-600">{t(...text.intro)}</p></div>
+    <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-blue-950 to-blue-800 px-6 py-6 text-white shadow-lg sm:px-9 sm:py-8"><span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.16em] text-blue-800"><span className="h-2 w-2 rounded-full bg-sky-400" /> Neethi {kind === "blog" ? "journal" : "updates"}</span><h1 className="mt-4 font-serif text-3xl font-bold tracking-tight sm:text-4xl">{t(...text.title)}</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-blue-100 sm:text-base">{t(...text.intro)}</p></section>
     {error && <p role="alert" className="mt-6 rounded-lg bg-red-50 p-4 text-red-800">{error}</p>}
     {!error && !posts.length && <section className={`${panel} mt-8 py-14 text-center text-slate-600`}>{t("Nothing has been published here yet.", "මෙහි තවම කිසිවක් පළ කර නැත.")}</section>}
     <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">{posts.map(post => <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm" key={post.id}>

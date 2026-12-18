@@ -1,11 +1,14 @@
 from datetime import date
+from datetime import UTC, datetime
 import re
+import uuid
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from app.config import get_settings
+from app.db import connect
 from app.schemas import (
     AdminSection,
     PublicationApproval,
@@ -218,6 +221,50 @@ def account_notifications(account: dict = Depends(get_current_user)):
 def read_account_notifications(account: dict = Depends(get_current_user)):
     mark_notifications_read(get_settings().legal_ai_database, account["id"])
     return {"status": "ok"}
+
+@router.get("/api/auth/bookmarks")
+def account_bookmarks(account: dict = Depends(get_current_user)):
+    with connect(get_settings().legal_ai_database) as conn:
+        return [dict(row) for row in conn.execute("SELECT item_key AS id, item_type AS type, title, description, href, created_at FROM user_bookmarks WHERE user_id = ? ORDER BY created_at DESC", (account["id"],))]
+
+@router.post("/api/auth/bookmarks")
+def add_account_bookmark(item: dict, account: dict = Depends(get_current_user)):
+    required = {"id", "type", "title"}
+    if not required.issubset(item) or not all(isinstance(item[k], str) and item[k].strip() for k in required):
+        raise HTTPException(status_code=400, detail="A bookmark needs an id, type, and title.")
+    with connect(get_settings().legal_ai_database) as conn:
+        conn.execute("INSERT OR REPLACE INTO user_bookmarks (id, user_id, item_key, item_type, title, description, href, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT created_at FROM user_bookmarks WHERE user_id=? AND item_key=?), ?))", (str(uuid.uuid4()), account["id"], item["id"], item["type"], item["title"], item.get("description"), item.get("href"), account["id"], item["id"], datetime.now(UTC).isoformat()))
+    return {"status": "saved"}
+
+@router.delete("/api/auth/bookmarks/{item_key}")
+def remove_account_bookmark(item_key: str, account: dict = Depends(get_current_user)):
+    with connect(get_settings().legal_ai_database) as conn:
+        conn.execute("DELETE FROM user_bookmarks WHERE user_id = ? AND item_key = ?", (account["id"], item_key))
+    return {"status": "removed"}
+
+@router.get("/api/legal-topics")
+def legal_topics():
+    with connect(get_settings().legal_ai_database) as conn:
+        return [dict(row) for row in conn.execute("SELECT topic_id, name FROM legal_topics ORDER BY name")]
+
+@router.get("/api/auth/topic-subscriptions")
+def topic_subscriptions(account: dict = Depends(get_current_user)):
+    with connect(get_settings().legal_ai_database) as conn:
+        return [dict(row) for row in conn.execute("SELECT topic_id, created_at FROM user_topic_subscriptions WHERE user_id = ?", (account["id"],))]
+
+@router.post("/api/auth/topic-subscriptions/{topic_id}")
+def subscribe_topic(topic_id: str, account: dict = Depends(get_current_user)):
+    with connect(get_settings().legal_ai_database) as conn:
+        if not conn.execute("SELECT 1 FROM legal_topics WHERE topic_id = ?", (topic_id,)).fetchone():
+            raise HTTPException(status_code=404, detail="Legal topic not found.")
+        conn.execute("INSERT OR IGNORE INTO user_topic_subscriptions VALUES (?, ?, ?)", (account["id"], topic_id, datetime.now(UTC).isoformat()))
+    return {"status": "subscribed", "topic_id": topic_id}
+
+@router.delete("/api/auth/topic-subscriptions/{topic_id}")
+def unsubscribe_topic(topic_id: str, account: dict = Depends(get_current_user)):
+    with connect(get_settings().legal_ai_database) as conn:
+        conn.execute("DELETE FROM user_topic_subscriptions WHERE user_id = ? AND topic_id = ?", (account["id"], topic_id))
+    return {"status": "unsubscribed", "topic_id": topic_id}
 
 @router.post("/api/admin/change-password")
 def admin_change_password(request: ChangePasswordRequest, req: Request):

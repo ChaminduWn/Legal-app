@@ -99,6 +99,20 @@ def initialize_user_accounts(connection, settings: Settings) -> None:
             created_at TEXT NOT NULL
         )
     """)
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS user_bookmarks (
+            id TEXT PRIMARY KEY, user_id TEXT NOT NULL, item_key TEXT NOT NULL,
+            item_type TEXT NOT NULL, title TEXT NOT NULL, description TEXT,
+            href TEXT, created_at TEXT NOT NULL, UNIQUE(user_id, item_key),
+            FOREIGN KEY(user_id) REFERENCES user_accounts(id) ON DELETE CASCADE
+        )
+    """)
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS user_topic_subscriptions (
+            user_id TEXT NOT NULL, topic_id TEXT NOT NULL, created_at TEXT NOT NULL,
+            PRIMARY KEY(user_id, topic_id), FOREIGN KEY(user_id) REFERENCES user_accounts(id) ON DELETE CASCADE
+        )
+    """)
 
     # Older deployments may already have user_accounts(username, password_hash,
     # salt, role, created_at, updated_at). Add the newer fields in place so
@@ -165,15 +179,21 @@ def resolve_display_name(display_name: str | None, username: str) -> str:
 def register_account(database: Path, display_name: str | None, username: str, email: str, password: str) -> dict:
     username = username.strip().lower()
     email = email.strip().lower()
-    if not username or len(username) > 64 or not username.replace(".", "").replace("_", "").replace("-", "").isalnum():
-        raise ValueError("Use 1–64 letters or numbers; dots, underscores, and hyphens are also allowed.")
+    if len(username) < 3:
+        raise ValueError("Username must be at least 3 characters long.")
+    if len(username) > 10 or not username.replace(".", "").replace("_", "").replace("-", "").isalnum():
+        raise ValueError("Username may contain only letters, numbers, dots, underscores, and hyphens, and must be 10 characters or fewer.")
     display_name = resolve_display_name(display_name, username)
-    if len(email) > 254 or "@" not in email or email.startswith("@") or email.endswith("@"):
+    if len(email) < 3:
+        raise ValueError("Email address must be at least 3 characters long.")
+    if len(email) > 20:
+        raise ValueError("Email address must be 20 characters or fewer.")
+    if "@" not in email or email.startswith("@") or email.endswith("@"):
         raise ValueError("Enter a valid email address.")
     if len(password) < 8:
         raise ValueError("Password must contain at least 8 characters.")
-    if len(password) > 200:
-        raise ValueError("Password must be no longer than 200 characters.")
+    if len(password) > 20:
+        raise ValueError("Password must be no longer than 20 characters.")
     now = datetime.now(UTC).isoformat()
     salt = secrets.token_hex(16)
     account_id = str(uuid.uuid4())

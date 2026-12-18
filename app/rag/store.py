@@ -82,6 +82,14 @@ def initialize(database: Path) -> None:
                 publication_date TEXT, effective_date TEXT, official_source_url TEXT,
                 document_type TEXT NOT NULL DEFAULT 'other', book_author TEXT, book_publisher TEXT
             );
+            CREATE TABLE IF NOT EXISTS section_reviews (
+                source_id TEXT PRIMARY KEY,
+                original_heading TEXT,
+                original_text TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'unreviewed',
+                notes TEXT,
+                updated_at TEXT NOT NULL
+            );
             """
         )
 

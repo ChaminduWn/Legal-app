@@ -3,6 +3,7 @@ from datetime import UTC, datetime, date
 from urllib.parse import urlsplit
 from pathlib import Path
 import json
+from uuid import uuid4
 
 from app.schemas import (
     AdminSection,
@@ -344,6 +345,15 @@ def approve_document(database: Path, source_file: str, *, extraction_complete: b
             raise ValueError("Confirm extraction completeness and source authority before publishing.")
         connection.execute("UPDATE document_metadata SET status='verified', updated_at=? WHERE source_file=?", (now, source_file))
         _audit(connection, source_file, "document_published", f"{total} verified sections; reviewer confirmed complete extraction and source authority; current-law version not automatically verified")
+        topics = connection.execute("SELECT t.name FROM legal_topics t JOIN document_topics d ON d.topic_id=t.topic_id WHERE d.source_file=?", (source_file,)).fetchall()
+        if topics:
+            title_row = connection.execute("SELECT COALESCE(MIN(law), ?) AS title FROM legal_chunks WHERE source_file=?", (source_file, source_file)).fetchone()
+            metadata_title = title_row["title"] if title_row else source_file
+            topic_names = [row["name"] for row in topics]
+            subscribers = connection.execute("""SELECT DISTINCT s.user_id FROM user_topic_subscriptions s
+                JOIN document_topics d ON d.topic_id=s.topic_id WHERE d.source_file=?""", (source_file,)).fetchall()
+            for subscriber in subscribers:
+                connection.execute("INSERT INTO user_notifications(id,user_id,title,body,created_at) VALUES (?,?,?,?,?)", (str(uuid4()), subscriber["user_id"], "New verified legal update", f"{metadata_title} was published under {', '.join(topic_names)}.", now))
 
 
 def relationships(database: Path, source_file: str) -> list[LegalRelationship]:

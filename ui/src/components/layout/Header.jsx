@@ -18,6 +18,7 @@ export const headerBtn = {
 };
 
 const PUBLIC_LINKS = [
+  { to: "/tools", label: "Legal tools" },
   { to: "/news", label: "News" },
   { to: "/advertisements", label: "Advertisements" },
   { to: "/student-support", label: "Student support" },
@@ -122,7 +123,7 @@ const headerShellClass = (scrolled, baseShadow = "shadow-none") =>
   }`;
 
 const navDockClass =
-  "rounded-xl border border-[#2e4097]/35 bg-white/70 p-1 shadow-[0_2px_12px_-4px_rgba(21,27,84,0.12)]";
+  "hidden rounded-xl border border-[#2e4097]/35 bg-white/70 p-1 shadow-[0_2px_12px_-4px_rgba(21,27,84,0.12)] lg:block";
 
 function InteractiveNav({ label, children, className = "", wrapperClassName = "" }) {
   return (
@@ -162,7 +163,7 @@ function ProfileLink({ account, profilePicture, mobile = false }) {
       {mobile && <span>{t("Profile", "පැතිකඩ")}</span>}
       </button>
       {open && <div role="menu" className={`absolute right-0 z-50 mt-2 w-48 rounded-xl border border-slate-200 bg-white p-1.5 text-sm shadow-xl ${mobile ? "left-0 right-auto" : ""}`}>
-        <Link to="/account" role="menuitem" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2 text-slate-700 hover:bg-blue-50">{t("Profile settings", "පැතිකඩ සැකසුම්")}</Link>
+        <Link to={account?.role === "admin" ? "/admin" : "/account/profile"} role="menuitem" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2 text-slate-700 hover:bg-blue-50">{account?.role === "admin" ? t("Admin dashboard", "පරිපාලක පුවරුව") : t("Profile settings", "පැතිකඩ සැකසුම්")}</Link>
         <button type="button" role="menuitem" onClick={logout} className="block w-full rounded-lg px-3 py-2 text-left text-red-700 hover:bg-red-50">{t("Sign out", "ඉවත් වන්න")}</button>
       </div>}
     </div>
@@ -172,7 +173,7 @@ function ProfileLink({ account, profilePicture, mobile = false }) {
 function PublicHeader({ children }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
-  const { account, profilePicture } = useProfileSummary();
+  const { account, profilePicture, loading } = useProfileSummary();
   const { pathname } = useLocation();
   const scrolled = useHeaderScrolled();
 
@@ -188,12 +189,12 @@ function PublicHeader({ children }) {
     <header className={headerShellClass(scrolled)}>
       <HeaderAccentBar />
       <div
-        className={`mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 transition-[min-height,padding] duration-300 motion-reduce:transition-none ${scrolled ? "min-h-14 py-2" : "min-h-[4.4rem] py-2.5"
+        className={`relative mx-auto grid max-w-none grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 pl-[max(1.25rem,calc((100vw-1536px)/2))] pr-5 transition-[min-height,padding] duration-300 motion-reduce:transition-none lg:grid-cols-[1fr_auto_1fr] ${scrolled ? "min-h-14 py-2" : "min-h-[4.4rem] py-2.5"
           }`}
       >
         <Brand subtitle={t("Sri Lankan Legal Guide", "ශ්‍රී ලංකා නීති මාර්ගෝපදේශය")} />
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="contents md:contents">
           {children ? (
             <InteractiveNav label="Main" className="justify-end gap-1">
               {children}
@@ -219,9 +220,11 @@ function PublicHeader({ children }) {
                   </NavLink>
                 )}
               </InteractiveNav>
-              <div className="flex items-center gap-2">
+              <div className="hidden items-center justify-self-end gap-2 lg:flex">
                 <LanguageSwitch />
-                {account ? (
+                {loading ? (
+                  <span aria-hidden="true" className="h-9.5 w-9.5 animate-pulse rounded-full bg-slate-200" />
+                ) : account ? (
                   <ProfileLink account={account} profilePicture={profilePicture} />
                 ) : (
                   <SignInButton />

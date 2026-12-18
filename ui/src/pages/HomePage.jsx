@@ -518,6 +518,7 @@ export default function HomePage() {
       <main>
         <section className="home-hero relative border-b border-blue-100 bg-gradient-to-br from-[#eef1ff] via-[#f8f9ff] to-white">
           <HeroAmbience />
+          <div className="shooting-stars" aria-hidden="true"><i /><i /><i /></div>
           <div className="relative mx-auto grid max-w-6xl items-start gap-10 px-5 pt-8 pb-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14 lg:pt-12 lg:pb-20">
             <Reveal className="lg:pt-6">
               <span aria-hidden="true" className="mb-5 block h-1 w-14 rounded-full bg-[#3c50b3]" />

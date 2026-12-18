@@ -42,8 +42,8 @@ export default function AuthPage({ adminOnly = false, initialMode = "signin" }) 
       const name = data.account.display_name?.trim() || data.account.username || (submittedMode === "signin" ? payload.identifier : "there");
       showToast(submittedMode === "signup" ? `Welcome to Neethi, ${name}!` : `Welcome back, ${name}!`);
       navigate(adminOnly ? "/admin/documents" : data.account.role === "admin" ? "/admin" : "/account", { replace: true });
-    } catch {
-      showToast(submittedMode === "signup" ? "Could not create your account. Check your details and try again." : "Sign-in failed. Check your details and try again.", "error");
+    } catch (error) {
+      showToast(submittedMode === "signup" ? (error.message || "Could not create your account. Check your details and try again.") : "Sign-in failed. Check your details and try again.", "error");
     } finally {
       setBusy(false);
     }
@@ -119,8 +119,8 @@ export default function AuthPage({ adminOnly = false, initialMode = "signin" }) 
               <>
                 <label className={`${label} hidden`}>{t("Your name", "ඔබේ නම")}<input name="display_name" maxLength="100" autoComplete="name" className={field} /></label>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <label className={label}>{t("Username", "පරිශීලක නාමය")}<input name="username" required maxLength="64" autoComplete="username" className={field} /></label>
-                  <label className={label}>{t("Email address", "විද්‍යුත් තැපැල් ලිපිනය")}<input name="email" type="email" required maxLength="254" autoComplete="email" className={field} /></label>
+                  <label className={label}>{t("Username", "පරිශීලක නාමය")}<input name="username" required minLength="3" maxLength="10" pattern="[A-Za-z0-9_.-]+" autoComplete="username" className={field} /><span className="mt-1 block text-xs font-normal text-slate-500">3–10 characters; letters, numbers, dots, underscores, and hyphens.</span></label>
+                  <label className={label}>{t("Email address", "විද්‍යුත් තැපැල් ලිපිනය")}<input name="email" type="email" required minLength="3" maxLength="20" autoComplete="email" className={field} /><span className="mt-1 block text-xs font-normal text-slate-500">3–20 characters.</span></label>
                 </div>
               </>
             )}
@@ -129,8 +129,8 @@ export default function AuthPage({ adminOnly = false, initialMode = "signin" }) 
             )}
             <label className={label}>
               {t("Password", "මුරපදය")}
-              <PasswordInput name="password" required minLength="8" autoComplete={mode === "signin" ? "current-password" : "new-password"} />
-              <span className="mt-1 block text-xs font-normal text-slate-500">{t("At least 8 characters.", "අවම වශයෙන් අක්ෂර 8ක්.")}</span>
+              <PasswordInput name="password" required minLength="8" maxLength="20" autoComplete={mode === "signin" ? "current-password" : "new-password"} />
+              <span className="mt-1 block text-xs font-normal text-slate-500">{t("8–20 characters.", "අක්ෂර 8–20 අතර.")}</span>
             </label>
             <button className={`${primary} h-11 w-full`} disabled={busy}>
               {busy ? t("Please wait…", "කරුණාකර රැඳී සිටින්න…") : mode === "signin" ? t("Sign in", "පුරනය වන්න") : t("Create account", "ගිණුමක් සාදන්න")}

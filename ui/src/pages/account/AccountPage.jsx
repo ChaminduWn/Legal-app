@@ -7,6 +7,7 @@ import useLanguage from "../../hooks/useLanguage.jsx";
 import { notifyProfileUpdated } from "../../hooks/useProfileSummary.js";
 import { getJson, postForm, postJson, putJson } from "../../api/client.js";
 import { AdminShell } from "../../components/admin/AdminSidebar.jsx";
+import { UserShell } from "../../components/account/UserSidebar.jsx";
 
 export default function AccountPage() {
   const auth = useAuth(); const account = auth.account; const { t, language, setLanguage } = useLanguage();
@@ -22,7 +23,7 @@ export default function AccountPage() {
   const update = (key, value) => setProfile(current => ({ ...current, [key]: value }));
   const usernameChangedAt = profile.username_changed_at ? new Date(profile.username_changed_at) : null;
   const usernameAvailableAt = usernameChangedAt ? new Date(usernameChangedAt.getTime() + 30 * 86400000) : null;
-  const Shell = account?.role === "admin" ? AdminShell : SiteLayout;
+  const Shell = account?.role === "admin" ? AdminShell : UserShell;
   return <Shell><main className="mx-auto max-w-3xl px-5 py-12">
     <a className="text-sm font-medium text-blue-700 hover:underline" href="/home">{t("Back to the legal guide", "නීති මාර්ගෝපදේශය වෙත ආපසු")}</a>
     <section className={`${panel} mt-5`}>

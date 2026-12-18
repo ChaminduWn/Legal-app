@@ -2,11 +2,15 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from uuid import uuid4
 from datetime import UTC, datetime
+from zipfile import ZipFile, BadZipFile
+from html import unescape
+import re
 from dataclasses import replace
 from app.services.storage import store_file, register_asset, resolve_asset
+from pypdf import PdfReader
 from app.services.backup import create_backup, restore_backup
 from app.services.imports import import_pdf_document, import_scanned_pages
-from app.services.admin_dashboard import (AdminOperationError, get_overview, list_accounts, update_account as update_dashboard_account, delete_account as delete_dashboard_account, get_library_status, list_topics, get_ai_answers_enabled, set_ai_answers_enabled)
+from app.services.admin_dashboard import (AdminOperationError, get_overview, list_accounts, update_account as update_dashboard_account, delete_account as delete_dashboard_account, get_library_status, list_topics, get_ai_answers_enabled, set_ai_answers_enabled, get_focus_mode_enabled, set_focus_mode_enabled, list_tool_rules, save_tool_rule, latest_verified_tool_rule, calculate_verified_tool, transition_tool_rule, tool_rule_audit)
 from pathlib import Path
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
@@ -63,6 +67,40 @@ from app.dependencies import require_admin
 router = APIRouter(dependencies=[Depends(require_admin)])
 WORKSPACE_DIR = Path(__file__).resolve().parents[2]
 
+def _extract_tool_source_text(path: Path, raw: bytes) -> tuple[str, str]:
+    suffix = path.suffix.lower()
+    if suffix == ".pdf":
+        try: return "\n".join((page.extract_text() or "") for page in PdfReader(str(path)).pages[:10]), "pdf_text"
+        except Exception: return "", "pdf_extraction_failed"
+    if suffix in {".txt", ".html"}:
+        return unescape(raw.decode("utf-8", errors="ignore")[:50000]), "text"
+    if suffix == ".docx":
+        try:
+            with ZipFile(path) as archive:
+                xml = archive.read("word/document.xml").decode("utf-8", errors="ignore")
+            text = re.sub(r"</w:p>|</w:tr>", "\n", xml)
+            text = re.sub(r"<[^>]+>", "", text)
+            return unescape(text)[:50000], "docx_text"
+        except (BadZipFile, KeyError, OSError): return "", "docx_extraction_failed"
+    if suffix == ".doc": return "", "legacy_doc_requires_conversion"
+    return "", "unsupported"
+
+def _suggest_source_dates(text: str) -> list[str]:
+    patterns = [
+        r"\b(?:19|20)\d{2}[-/.](?:0?[1-9]|1[0-2])[-/.](?:0?[1-9]|[12]\d|3[01])\b",
+        r"\b(?:0?[1-9]|[12]\d|3[01])[-/.](?:0?[1-9]|1[0-2])[-/.](?:19|20)\d{2}\b",
+        r"\b(?:0?[1-9]|[12]\d|3[01])\s+(?:January|February|March|April|May|June|July|August|September|October|November|December),?\s+(?:19|20)\d{2}\b",
+        r"\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+(?:0?[1-9]|[12]\d|3[01]),?\s+(?:19|20)\d{2}\b",
+    ]
+    found = []
+    for pattern in patterns:
+        for value in re.findall(pattern, text, flags=re.IGNORECASE):
+            if value not in found: found.append(value)
+    years = re.findall(r"\b(?:19|20)\d{2}\b", text)
+    for year in years:
+        if year not in found: found.append(year)
+    return found[:20]
+
 
 @router.get("/api/admin/backup")
 async def download_admin_backup():
@@ -117,6 +155,56 @@ def read_ai_answer_setting():
 def update_ai_answer_setting(update: AiAnswerSettingUpdate):
     enabled = set_ai_answers_enabled(get_settings().legal_ai_database, update.enabled)
     return {"enabled": enabled}
+
+@router.get("/api/admin/settings/focus-mode")
+def read_focus_mode_setting(): return {"enabled": get_focus_mode_enabled(get_settings().legal_ai_database)}
+
+@router.put("/api/admin/settings/focus-mode")
+def update_focus_mode_setting(update: AiAnswerSettingUpdate): return {"enabled": set_focus_mode_enabled(get_settings().legal_ai_database, update.enabled)}
+
+@router.get("/api/admin/legal-tools/rules")
+def admin_tool_rules(tool_key: str | None = None): return list_tool_rules(get_settings().legal_ai_database, tool_key)
+
+@router.get("/api/legal-tools/rules/{tool_key}")
+def public_tool_rule(tool_key: str, jurisdiction: str = "Sri Lanka", as_of: str | None = None):
+    rule = latest_verified_tool_rule(get_settings().legal_ai_database, tool_key, jurisdiction, as_of)
+    if not rule: raise HTTPException(status_code=404, detail="No verified rule is available for this tool and date.")
+    return rule
+
+@router.post("/api/legal-tools/calculate/{tool_key}")
+def calculate_public_tool(tool_key: str, payload: dict):
+    try: return calculate_verified_tool(get_settings().legal_ai_database, tool_key, payload, payload.get("jurisdiction", "Sri Lanka"), payload.get("as_of"))
+    except AdminOperationError as exc: raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+@router.post("/api/admin/legal-tools/rules")
+def admin_save_tool_rule(rule: dict):
+    required = {"tool_key", "category", "source_title", "source_type", "source_url", "effective_from", "formula"}
+    missing = required - rule.keys()
+    if missing: raise HTTPException(status_code=400, detail=f"Missing fields: {', '.join(sorted(missing))}.")
+    try: return save_tool_rule(get_settings().legal_ai_database, rule)
+    except AdminOperationError as exc: raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+@router.post("/api/admin/legal-tools/rules/{rule_id}/workflow/{action}")
+def admin_tool_workflow(rule_id: str, action: str, payload: dict | None = None):
+    try: return transition_tool_rule(get_settings().legal_ai_database, rule_id, action, (payload or {}).get("actor", "admin"), (payload or {}).get("details", ""))
+    except AdminOperationError as exc: raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+@router.get("/api/admin/legal-tools/rules/{rule_id}/audit")
+def admin_tool_rule_audit(rule_id: str): return tool_rule_audit(get_settings().legal_ai_database, rule_id)
+
+@router.post("/api/admin/legal-tools/sources")
+async def admin_upload_tool_source(source: UploadFile = File(...)):
+    settings = get_settings(); safe_name = Path(source.filename or "source").name
+    if Path(safe_name).suffix.lower() not in {".pdf", ".doc", ".docx", ".txt", ".html"}:
+        raise HTTPException(status_code=400, detail="Upload a PDF, document, text, or HTML source.")
+    target_dir = settings.legal_ai_storage_root / "tool-sources"; target_dir.mkdir(parents=True, exist_ok=True)
+    target = target_dir / f"{uuid4()}-{safe_name}"
+    target.write_bytes(await source.read())
+    raw = target.read_bytes()
+    text, extraction_method = _extract_tool_source_text(target, raw)
+    dates = _suggest_source_dates(text)
+    title = next((line.strip() for line in text.splitlines() if len(line.strip()) >= 8), safe_name)
+    return {"source_file": str(target.relative_to(settings.legal_ai_storage_root)).replace("\\", "/"), "original_name": safe_name, "suggested_title": title[:300], "suggested_dates": dates, "extraction_method": extraction_method, "date_note": "Dates are suggestions only. Confirm publication and effective dates manually."}
 
 @router.get("/api/admin/users")
 def admin_users():

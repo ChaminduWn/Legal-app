@@ -4,6 +4,7 @@ import SiteLayout from "../components/layout/SiteLayout.jsx";
 import { deleteJson, getJson, postJson } from "../api/client.js";
 import useLanguage from "../hooks/useLanguage.jsx";
 import { field, label, panel, primary } from "../shared/classes.js";
+import ReadingControls from "../components/ReadingControls.jsx";
 
 function embedSource(raw) {
   try {
@@ -31,11 +32,11 @@ export default function ContentPostPage() {
   return <SiteLayout><main className="mx-auto max-w-4xl px-5 py-10">
     <Link className="text-sm font-semibold text-blue-800 hover:underline" to={backTo}>← {t("Back to", "ආපසු") } {kind === "blog" ? t("Blog", "බ්ලොග්") : kind === "news" ? t("News", "පුවත්") : t("Advertisements", "දැන්වීම්")}</Link>
     {error && <section className={`${panel} mt-5`}><p>{t("This post is unavailable or still awaiting approval.", "මෙම ලිපිය නොමැත, නැතහොත් අනුමැතිය අපේක්ෂාවෙන් පවතී.")}</p></section>}
-    {post && <article className="mt-5">
+    {post && <article className="mt-5"><ReadingControls />
       {post.thumbnail_id && <img src={`/api/content/assets/${post.thumbnail_id}`} alt="" className="mb-7 max-h-[480px] w-full rounded-2xl object-cover"/>}
       <p className="text-xs font-bold uppercase tracking-[.18em] text-blue-700">{post.category}</p><h1 className="mt-3 font-serif text-4xl font-bold leading-tight text-slate-950">{post.heading}</h1>{post.subheading && <p className="mt-3 text-xl text-slate-600">{post.subheading}</p>}
       <div className="mt-5 flex flex-wrap gap-4 text-sm text-slate-500"><time>{t("Published", "පළ කළේ")} {post.published_at && new Date(post.published_at).toLocaleDateString()}</time>{post.external_url && <a href={post.external_url} className="text-blue-800 underline" target="_blank" rel="noreferrer">{t("More information", "වැඩි විස්තර")}</a>}</div>
-      <div className={`${panel} mt-7 whitespace-pre-wrap text-[16px] leading-8 text-slate-800`}>{post.body}</div>
+      <div className={`${panel} reading-content mt-7 whitespace-pre-wrap text-[16px] leading-8 text-slate-800`}>{post.body}</div>
       {video && <section className="mt-7 overflow-hidden rounded-xl border border-slate-200 bg-black"><iframe className="aspect-video w-full" src={video} title={t("Embedded video", "ඇතුළත් කළ වීඩියෝව")} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/></section>}
       {post.assets?.some(asset => asset.kind === "image") && <div className="mt-7 grid gap-4 sm:grid-cols-2">{post.assets.filter(asset => asset.kind === "image").map(asset => <img key={asset.id} src={asset.url} alt="" className="w-full rounded-xl object-cover"/>)}</div>}
       {post.assets?.some(asset => asset.kind === "pdf") && <section className={`${panel} mt-7`}><h2 className="font-semibold">{t("Attached documents", "අමුණා ඇති ලේඛන")}</h2><ul className="mt-3 space-y-2">{post.assets.filter(asset => asset.kind === "pdf").map(asset => <li key={asset.id}><a className="text-blue-800 underline" href={asset.url} target="_blank" rel="noreferrer">{asset.original_name} · PDF</a></li>)}</ul></section>}

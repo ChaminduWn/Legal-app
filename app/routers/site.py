@@ -51,3 +51,14 @@ def list_contact_messages():
     with connect(get_settings().legal_ai_database) as connection:
         rows = connection.execute("SELECT id, name, email, message, created_at, status FROM contact_messages ORDER BY created_at DESC LIMIT 200").fetchall()
     return [dict(row) for row in rows]
+
+@router.patch("/api/admin/contact-messages/{message_id}", dependencies=[Depends(require_admin)])
+def update_contact_message(message_id: str, update: dict):
+    status = update.get("status")
+    if status not in {"new", "contacted", "closed"}:
+        raise HTTPException(status_code=400, detail="Status must be new, contacted, or closed.")
+    with connect(get_settings().legal_ai_database) as connection:
+        result = connection.execute("UPDATE contact_messages SET status=? WHERE id=?", (status, message_id))
+        if result.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Contact message not found.")
+    return {"id": message_id, "status": status}

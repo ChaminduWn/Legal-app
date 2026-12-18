@@ -18,6 +18,8 @@ const NAV = [
   { to: "/admin/blog", en: "Blog management", si: "බ්ලොග් කළමනාකරණය", d: "M4 5h16v14H4zM8 9h8M8 13h6" },
   { to: "/admin/news", en: "News management", si: "පුවත් කළමනාකරණය", d: "M4 5h16v14H4zM8 9h8M8 13h6" },
   { to: "/admin/student-support", en: "Student support", si: "ශිෂ්‍ය සහාය", d: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0" },
+  { to: "/admin/legal-tools", en: "Legal tools", si: "නීති මෙවලම්", d: "M4 5h16v14H4zM8 9h8M8 13h6" },
+  { to: "/admin/contact-messages", en: "Contact messages", si: "සම්බන්ධතා පණිවිඩ", d: "M4 5h16v14H4zM4 7l8 6 8-6M8 18h8" },
 ];
 
 // Desktop rail (dark blue sidebar): blue-only accents.

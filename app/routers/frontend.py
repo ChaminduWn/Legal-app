@@ -11,10 +11,18 @@ router = APIRouter()
 WORKSPACE_DIR = Path(__file__).resolve().parents[2]
 FRONTEND_DIST = WORKSPACE_DIR / "frontend-dist"
 REACT_INDEX = FRONTEND_DIST / "index.html"
+QUIET_GARDEN_HTML = WORKSPACE_DIR / "ui" / "public" / "Quiet Garden.html"
 def frontend_file() -> FileResponse:
     if not REACT_INDEX.is_file():
         raise HTTPException(status_code=503, detail="The React frontend has not been built. Run npm run ui:build.")
     return FileResponse(REACT_INDEX)
+
+
+@router.get("/Quiet Garden.html", include_in_schema=False)
+def quiet_garden_html() -> FileResponse:
+    if not QUIET_GARDEN_HTML.is_file():
+        raise HTTPException(status_code=404, detail="Quiet Garden file not found.")
+    return FileResponse(QUIET_GARDEN_HTML, media_type="text/html")
 
 
 @router.get("/", include_in_schema=False)

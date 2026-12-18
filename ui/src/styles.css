@@ -287,9 +287,7 @@ header { border-color: rgba(43,123,191,.4); }
 header button.bg-black { background: var(--space); --tw-ring-color: var(--azure); }
 header button.bg-black:hover { background: var(--indigo); }
 
-/* ---------- Replace every gold / amber accent with teal ---------- */
-:is(main, header) [class*="bg-amber"] { background-color: var(--teal); box-shadow: 0 0 8px var(--teal); }
-:is(main, header) [class*="text-amber"] { color: var(--teal); }
+/* Amber warnings retain their warning color and readable contrast. */
 circle[fill="#fbbf24"] { fill: var(--teal); }
 
 /* ---------- Question form ---------- */
@@ -319,3 +317,11 @@ circle[fill="#fbbf24"] { fill: var(--teal); }
   from { box-shadow: 0 0 12px rgba(63, 208, 207, .2); }
   to { box-shadow: 0 0 42px rgba(63, 208, 207, .55); }
 }
+html.neethi-focus-mode .reading-content, html.neethi-focus-mode article > .whitespace-pre-wrap { box-shadow: 0 0 0 3px rgba(59,130,246,.12), 0 12px 36px rgba(30,64,175,.10); }
+html.neethi-focus-mode body { background: #eef4ff; }
+@keyframes neethi-star { 0% { transform: translate3d(0,0,0) rotate(-30deg); opacity: 0; } 12% { opacity: .8; } 45%, 100% { transform: translate3d(180px,120px,0) rotate(-30deg); opacity: 0; } }
+.shooting-stars { pointer-events:none; position:absolute; inset:0; overflow:hidden; }
+.shooting-stars i { position:absolute; top:18%; left:68%; width:3px; height:3px; border-radius:999px; background:#3c50b3; box-shadow:0 0 12px 3px #8fa7ff; animation:neethi-star 7s linear infinite; }
+.shooting-stars i:nth-child(2){ top:35%; left:82%; animation-delay:2.4s; animation-duration:8s; }
+.shooting-stars i:nth-child(3){ top:10%; left:48%; animation-delay:4.8s; animation-duration:9s; }
+@media (prefers-reduced-motion: reduce) { .shooting-stars { display:none; } }

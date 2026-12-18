@@ -93,7 +93,7 @@ export default function QuestionForm({
               type="date"
               value={asOf}
               onChange={(e) => setAsOf(e.target.value)}
-              className="mt-1.5 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 shadow-2xs transition-colors focus:border-[#2e4097] focus:outline-none"
+              className="mt-1.5 block rounded-lg border border-[#5b8fd1] bg-[#243454] px-3 py-2 text-sm font-semibold text-white shadow-md shadow-[#080d1c]/20 transition-colors [color-scheme:dark] focus:border-[#3fd0cf] focus:outline-none focus:ring-2 focus:ring-[#3fd0cf]/30"
             />
           </label>
           <button
