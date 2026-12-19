@@ -10,7 +10,7 @@ from app.services.storage import store_file, register_asset, resolve_asset
 from pypdf import PdfReader
 from app.services.backup import create_backup, restore_backup
 from app.services.imports import import_pdf_document, import_scanned_pages
-from app.services.admin_dashboard import (AdminOperationError, get_overview, list_accounts, update_account as update_dashboard_account, delete_account as delete_dashboard_account, get_library_status, list_topics, get_ai_answers_enabled, set_ai_answers_enabled, get_focus_mode_enabled, set_focus_mode_enabled, list_tool_rules, save_tool_rule, latest_verified_tool_rule, calculate_verified_tool, transition_tool_rule, tool_rule_audit)
+from app.services.admin_dashboard import (AdminOperationError, get_overview, list_accounts, read_account_profile, update_account as update_dashboard_account, delete_account as delete_dashboard_account, get_library_status, list_topics, get_ai_answers_enabled, set_ai_answers_enabled, get_focus_mode_enabled, set_focus_mode_enabled, list_tool_rules, save_tool_rule, latest_verified_tool_rule, calculate_verified_tool, transition_tool_rule, tool_rule_audit)
 from pathlib import Path
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
@@ -209,6 +209,13 @@ async def admin_upload_tool_source(source: UploadFile = File(...)):
 @router.get("/api/admin/users")
 def admin_users():
     return list_accounts(get_settings().legal_ai_database)
+
+@router.get("/api/admin/users/{account_id}")
+def admin_user_profile(account_id: str):
+    try:
+        return read_account_profile(get_settings().legal_ai_database, account_id)
+    except AdminOperationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
 @router.patch("/api/admin/users/{account_id}")
 def update_account_access(account_id: str, update: AccountAdminUpdate, request: Request):

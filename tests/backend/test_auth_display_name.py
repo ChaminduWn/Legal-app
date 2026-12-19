@@ -89,3 +89,50 @@ def test_auth_session_returns_null_without_401_when_signed_out(tmp_path, monkeyp
         after_logout = client.get("/api/auth/session")
         assert after_logout.status_code == 200
         assert after_logout.json() == {"account": None}
+
+
+def test_admin_can_view_user_profile_and_list_accounts(tmp_path, monkeypatch) -> None:
+    _patch_settings(tmp_path, monkeypatch, name="admin-users.sqlite3")
+
+    with TestClient(app) as client:
+        registered = client.post(
+            "/api/auth/register",
+            json={
+                "display_name": "Saman Silva",
+                "username": "saman_1",
+                "email": "saman@example.com",
+                "password": "secure-password-123",
+            },
+        )
+        assert registered.status_code == 200
+        user_id = registered.json()["account"]["id"]
+        assert client.put(
+            "/api/auth/profile",
+            json={"display_name": "Saman Silva", "username": "saman_1", "district": "Colombo", "bio": "Law student"},
+        ).status_code == 200
+        client.post("/api/auth/logout")
+
+        # Unauthenticated request to admin user profile endpoint must be rejected
+        assert client.get(f"/api/admin/users/{user_id}").status_code == 401
+
+        from app.config import get_settings
+        admin_login = client.post(
+            "/api/auth/admin-login",
+            json={"identifier": get_settings().admin_username, "password": get_settings().admin_password},
+        )
+        assert admin_login.status_code == 200
+
+        users_res = client.get("/api/admin/users")
+        assert users_res.status_code == 200
+        saman_row = next(item for item in users_res.json() if item["id"] == user_id)
+        assert saman_row["district"] == "Colombo"
+
+        detail_res = client.get(f"/api/admin/users/{user_id}")
+        assert detail_res.status_code == 200
+        detail = detail_res.json()
+        assert detail["username"] == "saman_1"
+        assert detail["email"] == "saman@example.com"
+        assert detail["district"] == "Colombo"
+        assert detail["bio"] == "Law student"
+
+        assert client.get("/api/admin/users/nonexistent-id").status_code == 404

@@ -74,7 +74,7 @@ export function AdminShell({ children, actions }) {
           <Link to="/home" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-blue-100/80 transition-colors hover:bg-white/10 hover:text-white">
             {icon("M15 18l-6-6 6-6")}<span>{t("Back to public site", "මහජන අඩවියට")}</span>
           </Link>
-          <Link to="/account" className="flex items-center gap-3 rounded-lg bg-white/5 px-3 py-2.5 ring-1 ring-white/10 transition-colors hover:bg-white/10">
+          <Link to="/account/profile" className="flex items-center gap-3 rounded-lg bg-white/5 px-3 py-2.5 ring-1 ring-white/10 transition-colors hover:bg-white/10">
             <AccountAvatar account={account} profilePicture={profilePicture} />
             <span className="min-w-0 leading-tight">
               <span className="block truncate text-sm font-semibold text-white">{account?.display_name || "…"}</span>
@@ -91,7 +91,7 @@ export function AdminShell({ children, actions }) {
           <div className="ml-auto flex flex-wrap items-center gap-2">
             {actions}
             <LanguageSwitch />
-            {account && <Link to="/account" className="lg:hidden"><AccountAvatar account={account} profilePicture={profilePicture} /></Link>}
+            {account && <Link to="/account/profile" className="lg:hidden"><AccountAvatar account={account} profilePicture={profilePicture} /></Link>}
           </div>
           <AdminSidebar />
         </header>

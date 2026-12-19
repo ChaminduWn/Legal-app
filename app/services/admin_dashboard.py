@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from app.config import Settings
 from app.db import connect, is_postgres
+from app.services.user_features import read_profile
 
 
 class AdminOperationError(Exception):
@@ -244,6 +245,13 @@ def get_overview(database: Path) -> dict:
         def count(sql):
             row = connection.execute(sql).fetchone()
             return int(row[0] or 0) if row else 0
+
+        def safe_count(sql):
+            try:
+                return count(sql)
+            except Exception:
+                return 0
+
         return {
             "documents": count("SELECT COUNT(*) FROM document_records"),
             "documents_verified": count("SELECT COUNT(*) FROM document_metadata WHERE status = 'verified'"),
@@ -256,14 +264,52 @@ def get_overview(database: Path) -> dict:
             "users_active": count("SELECT COUNT(*) FROM user_accounts WHERE status = 'active'"),
             "users_suspended": count("SELECT COUNT(*) FROM user_accounts WHERE status = 'suspended'"),
             "administrators": count("SELECT COUNT(*) FROM user_accounts WHERE role = 'admin' AND status = 'active'"),
+            "blog_total": safe_count("SELECT COUNT(*) FROM editorial_posts WHERE kind = 'blog'"),
+            "blog_pending": safe_count("SELECT COUNT(*) FROM editorial_posts WHERE kind = 'blog' AND status = 'pending'"),
+            "blog_published": safe_count("SELECT COUNT(*) FROM editorial_posts WHERE kind = 'blog' AND status = 'published'"),
+            "news_total": safe_count("SELECT COUNT(*) FROM editorial_posts WHERE kind = 'news'"),
+            "news_published": safe_count("SELECT COUNT(*) FROM editorial_posts WHERE kind = 'news' AND status = 'published'"),
+            "news_scheduled": safe_count("SELECT COUNT(*) FROM editorial_posts WHERE kind = 'news' AND status = 'scheduled'"),
+            "contact_total": safe_count("SELECT COUNT(*) FROM contact_messages"),
+            "contact_new": safe_count("SELECT COUNT(*) FROM contact_messages WHERE status = 'new'"),
+            "tool_rules_total": safe_count("SELECT COUNT(*) FROM legal_tool_rules"),
+            "tool_rules_verified": safe_count("SELECT COUNT(*) FROM legal_tool_rules WHERE status = 'verified'"),
+            "tool_rules_pending": safe_count("SELECT COUNT(*) FROM legal_tool_rules WHERE status = 'pending_review'"),
         }
 
 
 def list_accounts(database: Path) -> list[dict]:
     with connect(database) as connection:
-        rows = connection.execute("""SELECT id, username, display_name, email, role, status, created_at, last_login
-            FROM user_accounts ORDER BY created_at DESC""").fetchall()
-    return [dict(row) for row in rows]
+        rows = connection.execute("""SELECT u.id, u.username, u.display_name, u.email, u.role, u.status, u.created_at, u.last_login,
+                p.profile_picture, p.profile_photo_key, p.district, p.public_author
+            FROM user_accounts u
+            LEFT JOIN user_profiles p ON p.user_id = u.id
+            ORDER BY u.created_at DESC""").fetchall()
+    accounts = []
+    for row in rows:
+        item = dict(row)
+        photo_key = item.pop("profile_photo_key", None)
+        if photo_key:
+            item["profile_picture"] = f"/api/profile-photos/{item['id']}"
+        item["public_author"] = item.get("public_author") == "true"
+        item["district"] = item.get("district") or ""
+        accounts.append(item)
+    return accounts
+
+
+def read_account_profile(database: Path, account_id: str) -> dict:
+    """Return account summary merged with full user profile details for admin inspection."""
+    with connect(database) as connection:
+        row = connection.execute(
+            """SELECT id, username, display_name, email, role, status, created_at, last_login, username_changed_at
+               FROM user_accounts WHERE id = ?""",
+            (account_id,),
+        ).fetchone()
+    if not row:
+        raise AdminOperationError(404, "Account not found.")
+    account = dict(row)
+    profile = read_profile(database, account_id)
+    return {**profile, **account}
 
 
 def _record_action(connection, actor: str, target: str, action: str, details: str = "") -> None:

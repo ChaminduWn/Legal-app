@@ -159,7 +159,7 @@ def read_profile_photo(user_id: str, request: Request):
         raise HTTPException(status_code=404, detail="Profile photo not found.")
     profile = read_profile(settings.legal_ai_database, user_id)
     caller = session_account(request.cookies.get(COOKIE_NAME), settings)
-    if not profile["public_author"] and (not caller or caller["id"] != user_id):
+    if not profile["public_author"] and (not caller or (caller["id"] != user_id and caller["role"] != "admin")):
         raise HTTPException(status_code=404, detail="Profile photo not found.")
     root = settings.legal_ai_storage_root.resolve()
     path = (root / key).resolve()

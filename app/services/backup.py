@@ -18,6 +18,21 @@ from app.config import Settings
 ARCHIVE_VERSION = 1
 
 
+def _postgres_utility(name: str) -> str:
+    """Prefer a PostgreSQL 17 client when the server is PostgreSQL 17."""
+    configured = os.environ.get(f"NEETHI_{name.upper()}_PATH")
+    candidates = [configured] if configured else []
+    if os.name == "nt":
+        candidates += [fr"C:\Program Files\PostgreSQL\17\bin\{name}.exe", fr"C:\Program Files\PostgreSQL\16\bin\{name}.exe"]
+    found = shutil.which(name)
+    if found:
+        candidates.append(found)
+    for candidate in candidates:
+        if candidate and Path(candidate).is_file():
+            return candidate
+    return name
+
+
 def _sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as stream:
@@ -67,7 +82,7 @@ def create_backup(settings: Settings, output: Path) -> None:
         raise RuntimeError(f"Source file storage directory does not exist: {storage}")
     with tempfile.TemporaryDirectory(prefix="legal-app-backup-") as temp:
         dump = Path(temp) / "database.dump"
-        _run(["pg_dump", "--format=custom", "--no-owner", "--no-privileges", "--file", str(dump)], env)
+        _run([_postgres_utility("pg_dump"), "--format=custom", "--no-owner", "--no-privileges", "--file", str(dump)], env)
         files: list[dict[str, object]] = []
         with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_STORED, allowZip64=True) as archive:
             archive.write(dump, "database.dump")
@@ -179,5 +194,5 @@ def restore_backup(settings: Settings, uploaded: Path) -> int:
                 os.replace(temporary, target)
             finally:
                 temporary.unlink(missing_ok=True)
-        _run(["pg_restore", "--clean", "--if-exists", "--no-owner", "--no-privileges", "--exit-on-error", "--single-transaction", "--dbname", env["PGDATABASE"], str(stage / "database.dump")], env)
+        _run([_postgres_utility("pg_restore"), "--clean", "--if-exists", "--no-owner", "--no-privileges", "--exit-on-error", "--single-transaction", "--dbname", env["PGDATABASE"], str(stage / "database.dump")], env)
         return len(files)
