@@ -29,7 +29,7 @@ app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets", check_dir=F
 @app.middleware("http")
 async def protect_admin(request: Request, call_next):
     path = request.url.path
-    protected = (path in {"/admin", "/admin/", "/admin/documents"}
+    protected = (path in {"/admin", "/admin/", "/admin/documents", "/evaluation"}
                  or (path.startswith("/admin/") and path != "/admin/login")
                  or path.startswith("/api/admin/"))
     if protected:

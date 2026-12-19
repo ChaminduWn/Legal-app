@@ -28,6 +28,7 @@ import StudentSupportManagementPage from "./pages/admin/StudentSupportManagement
 import UserManagementPage from "./pages/admin/UserManagementPage.jsx";
 import LegalToolsManagementPage from "./pages/admin/LegalToolsManagementPage.jsx";
 import ToolsPage from "./pages/ToolsPage.jsx";
+import LegalLibraryPage from "./pages/LegalLibraryPage.jsx";
 import QuietGardenPage from "./pages/QuietGardenPage.jsx";
 import ContactMessagesPage from "./pages/admin/ContactMessagesPage.jsx";
 
@@ -38,6 +39,7 @@ export function RouteView() {
     <Route path="/home" element={<HomePage/>}/>
     <Route path="/evaluation" element={<EvaluationPage/>}/>
     <Route path="/tools" element={<ToolsPage/>}/>
+    <Route path="/library" element={<LegalLibraryPage/>}/>
     <Route path="/login" element={<LoginPage/>}/>
     <Route path="/register" element={<RegisterPage/>}/>
     <Route path="/account" element={<DashboardPage/>}/>

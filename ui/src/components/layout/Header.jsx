@@ -21,9 +21,9 @@ const PUBLIC_LINKS = [
   { to: "/tools", label: "Legal tools" },
   { to: "/news", label: "News" },
   { to: "/advertisements", label: "Advertisements" },
+  { to: "/library", label: "Legal library" },
   { to: "/student-support", label: "Student support" },
   { to: "/blog", label: "Blog" },
-  { to: "/evaluation", label: "Search evaluation" },
 ];
 
 const navLinkClass = ({ isActive }) =>

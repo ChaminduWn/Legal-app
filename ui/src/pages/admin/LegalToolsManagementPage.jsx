@@ -7,7 +7,7 @@ const blank = { tool_key: "epf", category: "Employment", source_title: "", sourc
 
 export default function LegalToolsManagementPage() {
   const [rules, setRules] = useState([]), [form, setForm] = useState(blank), [file, setFile] = useState(null), [error, setError] = useState(""), [notice, setNotice] = useState(""), [audit, setAudit] = useState({});
-  const load = () => getJson("/api/admin/legal-tools/rules").then(setRules).catch(e => setError(e.message)); useEffect(load, []);
+  const load = () => getJson("/api/admin/legal-tools/rules").then(setRules).catch(e => setError(e.message)); useEffect(() => { load(); }, []);
   const update = (key, value) => setForm(current => ({ ...current, [key]: value }));
   async function upload() { if (!file) return; try { const body = new FormData(); body.append("source", file); const result = await postForm("/api/admin/legal-tools/sources", body); setForm(current => ({ ...current, source_file: result.source_file, source_title: current.source_title || result.suggested_title, publication_date: current.publication_date || result.suggested_dates?.[0] || "" })); setNotice(`Uploaded ${result.original_name}. Suggested dates must be confirmed below.`); } catch (e) { setError(e.message); } }
   async function save(event) { event.preventDefault(); try { await postJson("/api/admin/legal-tools/rules", form); setNotice("Rule saved."); setForm(blank); setFile(null); load(); } catch (e) { setError(e.message); } }

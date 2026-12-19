@@ -11,11 +11,19 @@ SUPPORT_DEFAULTS = {
         "title": "Student support",
         "intro": "A starting point for students looking for legal information and support.",
         "body": "For urgent danger, contact local emergency services. For legal advice about your situation, speak with a qualified Sri Lankan lawyer or the relevant public authority. Neethi provides general information and does not replace professional advice.",
+        "flashcards": [],
+        "quiz_questions": [],
+        "tool_settings": {"reading": True, "flashcards": True, "quiz": True, "calm_mind": True},
+        "disclaimer": "Educational material and wellbeing support only. General legal information; contact a qualified lawyer for personal advice.",
     },
     "si": {
         "title": "ශිෂ්‍ය සහාය",
         "intro": "නීති තොරතුරු සහ සහාය සොයන සිසුන් සඳහා ආරම්භක මඟපෙන්වීමක්.",
         "body": "හදිසි අනතුරක් ඇති විට ප්‍රාදේශීය හදිසි සේවා අමතන්න. ඔබේ තත්ත්වය පිළිබඳ නීති උපදෙස් සඳහා සුදුසුකම් ලත් ශ්‍රී ලාංකික නීතිඥයෙකු හෝ අදාළ රාජ්‍ය ආයතනයක් අමතන්න. නීති සපයන්නේ සාමාන්‍ය තොරතුරු පමණක් වන අතර වෘත්තීය උපදෙස් වෙනුවට නොවේ.",
+        "flashcards": [],
+        "quiz_questions": [],
+        "tool_settings": {"reading": True, "flashcards": True, "quiz": True, "calm_mind": True},
+        "disclaimer": "අධ්‍යාපනික ද්‍රව්‍ය සහ යහපැවැත්ම සහාය පමණි. සාමාන්‍ය නීති තොරතුරු පමණි.",
     },
 }
 

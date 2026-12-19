@@ -79,7 +79,7 @@ export default function AdminDashboardPage() {
   const otherDocs = o ? Math.max(0, o.documents - o.documents_verified - o.documents_in_review) : 0;
 
   return (
-    <AdminShell actions={<a className={headerBtn.primary} href="/admin/documents">{t("Review documents", "ලේඛන සමාලෝචනය")}</a>}>
+    <AdminShell actions={<div className="flex flex-wrap gap-2"><a className={headerBtn.secondary} href="/evaluation">{t("Search evaluation", "ඇගයීම් සෙවීම")}</a><a className={headerBtn.primary} href="/admin/documents">{t("Review documents", "ලේඛන සමාලෝචනය")}</a></div>}>
       <h1 className="font-serif text-4xl font-bold tracking-tight text-slate-950">{t("Dashboard", "පුවරුව")}</h1>
       <p className="mt-2 max-w-xl text-slate-600">{t("Document review progress and account totals.", "ලේඛන සමාලෝචන ප්‍රගතිය සහ ගිණුම් එකතුව.")}</p>
 

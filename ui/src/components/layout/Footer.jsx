@@ -15,7 +15,6 @@ export default function Footer({ variant = "public" }) {
           {t("Neethi explains published Sri Lankan sources. It is not legal advice and cannot replace a lawyer.", "නීති ප්‍රකාශිත ශ්‍රී ලාංකික මූලාශ්‍ර පැහැදිලි කරයි. මෙය නීති උපදෙස් නොවන අතර නීතිඥයෙකුට ආදේශකයක් නොවේ.")}
         </p>
         <nav aria-label="Footer" className="flex gap-5 text-sm font-medium text-slate-600">
-          <Link className="hover:text-slate-950" to="/evaluation">{t("Search evaluation", "ඇගයීම් සෙවීම")}</Link>
           <Link className="hover:text-slate-950" to="/contact">{t("Contact us", "අප අමතන්න")}</Link>
           <Link className="hover:text-slate-950" to="/login">{t("Sign in", "පුරනය වන්න")}</Link>
         </nav>
