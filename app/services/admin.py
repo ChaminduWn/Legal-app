@@ -388,7 +388,7 @@ def _detect_relationships(connection, source_file: str, chunks: list) -> None:
                 (source_file, match.group(1).lower(), match.group(3).strip(), match.group(2), match.group(0)[:300]))
 
 
-def resolve_pdf(workspace: Path, source_file: str) -> Path | None:
+def resolve_pdf(workspace: Path, source_file: str, source_root: Path | None = None) -> Path | None:
     relative = Path(source_file.replace("\\", "/"))
     if (
         relative.is_absolute()
@@ -405,11 +405,16 @@ def resolve_pdf(workspace: Path, source_file: str) -> Path | None:
         workspace / "Civil Law" / relative,
         workspace / "පනත්" / relative,
     ]
+    if source_root:
+        candidates.insert(0, source_root / relative)
     workspace_resolved = workspace.resolve()
+    allowed_roots = [workspace_resolved]
+    if source_root:
+        allowed_roots.append(source_root.resolve())
     for candidate in candidates:
         resolved = candidate.resolve()
         if (
-            resolved.is_relative_to(workspace_resolved)
+            any(resolved.is_relative_to(root) for root in allowed_roots)
             and resolved.is_file()
             and resolved.suffix.lower() == ".pdf"
         ):

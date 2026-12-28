@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     gemini_embedding_model: str = "gemini-embedding-001"
     legal_ai_database: Path = Path("data/legal_index.sqlite3")
     legal_ai_storage_root: Path = Path("data/storage")
+    legal_ai_source_documents_root: Path | None = None
     legal_ai_top_k: int = 6
     legal_ai_embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     legal_ai_embedding_cache: Path = Path("data/models")

@@ -273,7 +273,7 @@ def admin_document_pdf(source_file: str) -> FileResponse:
     settings = get_settings()
     with connect(settings.legal_ai_database) as connection:
         known = connection.execute("SELECT 1 FROM document_records WHERE source_file=?",(source_file,)).fetchone()
-    path = resolve_asset(settings.legal_ai_database, settings.legal_ai_storage_root, source_file) or resolve_pdf(WORKSPACE_DIR, source_file)
+    path = resolve_asset(settings.legal_ai_database, settings.legal_ai_storage_root, source_file) or resolve_pdf(WORKSPACE_DIR, source_file, settings.legal_ai_source_documents_root)
     if not known or path is None:
         raise HTTPException(status_code=404, detail="PDF not found.")
     return FileResponse(
